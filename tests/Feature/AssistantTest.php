@@ -54,7 +54,6 @@ function suggestActions(mixed $test, array $parts): TestResponse
     return $test->actingAs($test->user, 'sanctum')->postJson('/api/v1/assistant/messages', assistantTurn('Help me plan'))->assertOk();
 }
 
-
 beforeEach(function () {
     // 10:00 on Saturday 2026-10-24 in Phnom Penh (UTC+7).
     Carbon::setTestNow('2026-10-24 03:00:00');
