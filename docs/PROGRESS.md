@@ -15,7 +15,7 @@ Claude Code appends one entry at the end of every session or task. Newest entrie
 
 ## Open questions
 
-- **Q-AI-1 (2026-11-28, B-058 / DEC-005), open:** Which AI provider and model should Ask Loomora use? Options: Google Gemini Flash (free tier; free-tier prompts may be used by Google to improve its models, which the privacy page must say) or Claude Haiku 5.5 (paid, low cost; prompts not used for training). The owner creates the account, sets a monthly spending cap and adds the key on Render; the key is never committed or pasted in chat. Blocks B-059 and UX-035.
+- **Q-AI-1 (2026-11-28, B-058 / DEC-005), answered by the owner the same day:** Google Gemini API, free tier. Model `gemini-3.5-flash-lite` (about 500 free requests per day per project; `gemini-3.8-flash` gives only about 20). The owner creates the key in Google AI Studio and adds it on Render; it is never committed or pasted in chat. Unblocks B-059 and UX-035.
 - **R4 streak history:** The feature list marks historical streaks Must, while B-047 directs the client to GET /streak, which returns current and longest values. Confirm whether the Insights client should derive the visible range from summary days, including the treatment of streaks that began earlier, or whether a history API is required.
 
 _Questions that need the planner or Danish. Includes any place where code and docs disagree._

@@ -636,14 +636,14 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-059: Ask Loomora endpoint
 
-- **Status:** blocked
+- **Status:** todo
 - **Owner:** claude
-- **Blocked on:** Q-AI-1: which AI provider and model (Gemini Flash free tier, Claude Haiku 5.5, or another)? Also waits for the owner to approve B-058. The real API key is added by the owner on Render at launch; tests never need it.
+- **Provider:** Gemini API free tier, `gemini-3.5-flash-lite` (Q-AI-1). Starts after the owner approves B-058. The real API key is added by the owner on Render at launch; tests never need it.
 - **Plan:**
   1. `config/assistant.php` reading `ASSISTANT_PROVIDER`, `ASSISTANT_API_KEY`, `ASSISTANT_MODEL`; empty values in `.env.example`.
   2. Move the help guide to `resources/assistant/help-guide.en.md`; add `resources/assistant/instructions.md` from design section 2.
   3. `AssistantContext` (the user's own data, design section 4), `AssistantClient` interface plus one provider client using Laravel's HTTP client (20 s timeout, one retry on 5xx), `AssistantService` validating actions with the existing to-do and schedule rules.
-  4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiter `assistant` (30/day, 6/min per user). 503 without key or on provider failure. Logs hold no message text.
+  4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiters `assistant` (30/day, 6/min per user) and `assistant-global` (400/day). 503 without key, on provider failure or on a Gemini 429. First confirm the model supports function calling. Logs hold no message text.
   5. Pest tests with a fake client (design section 10); remove "planned" from the `openapi.yaml` description.
 - **Done when:**
   - [ ] Pest (SQLite and PostgreSQL), Pint and PHPStan pass in CI.

@@ -110,12 +110,19 @@ Actions reuse the existing request shapes, so the app saves them through the exi
 
 ## 6. Limits and cost
 - Rate limiter `assistant`: **30 messages per day and 6 per minute per user** (alongside the existing `feedback` and `api` limiters).
+- Rate limiter `assistant-global`: **400 messages per day for the whole app**, below the Gemini free-tier quota (about 500 requests per day per Google Cloud project for Flash-Lite), so users get our 429 message instead of a Google error. If Gemini still answers 429, the endpoint returns 503.
 - Model output capped (about 400 tokens); request timeout 20 s; one retry on a provider 5xx.
-- The owner sets a monthly spending cap in the provider's dashboard.
-- At 30 messages × ~3,000 tokens a day per active user, a small, cheap model keeps a 10-user beta in the low single dollars per month.
+- On the free tier there is no bill. If the owner later enables billing, they set a monthly budget alert in Google Cloud first.
+- 10 beta users at a few messages a day fit inside the free quota; 30 a day each would not, which is what the global limiter protects.
 
 ## 7. Provider
-**Not chosen yet** (open question Q-AI-1 in `PROGRESS.md`). Candidates: Google Gemini Flash (free tier; free-tier prompts may be used by Google to improve models) or Claude Haiku 5.5 (paid, low cost, prompts not used for training). Both support tool calls for the actions.
+**Google Gemini API, free tier** (owner decision 2026-11-28, Q-AI-1).
+
+- **Model:** `gemini-3.5-flash-lite` by default (about 500 free requests per day per project). `gemini-3.8-flash` is stronger but its free tier is about 20 requests per day, too few for the beta. The model is a config value, so it can change without code.
+- **Tool calls:** the actions in section 5 are sent as Gemini function declarations. B-059 confirms the chosen model supports function calling before building on it; if not, the reply asks for JSON output in the same shape.
+- **Free-tier terms:** Google may use free-tier prompts and replies to improve its products, and people may review them. This is why note text and email are never sent, and the privacy page (UX-035) and the sheet's "AI can make mistakes" line say that messages are sent to Google. Moving to the paid tier later removes this and needs only a billing change, not code.
+- **Limits can change:** Google has cut free quotas before without much notice. The global limiter and the 503 state keep the app working if that happens.
+- **Key:** created in Google AI Studio by the owner, stored only as `ASSISTANT_API_KEY` on Render.
 
 The code hides the provider behind one interface so it can be swapped by config:
 
@@ -126,9 +133,9 @@ AssistantController → AssistantService → AssistantClient (interface)
 
 Config (`config/assistant.php`, values from env, empty in `.env.example`):
 ```
-ASSISTANT_PROVIDER=
-ASSISTANT_API_KEY=
-ASSISTANT_MODEL=
+ASSISTANT_PROVIDER=        # gemini
+ASSISTANT_API_KEY=         # set on Render only
+ASSISTANT_MODEL=           # gemini-3.5-flash-lite
 ```
 With no key, the endpoint answers 503 and the sheet shows its "not available right now" state.
 
