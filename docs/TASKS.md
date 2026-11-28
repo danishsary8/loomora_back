@@ -621,3 +621,32 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] `GoogleAuthTest` and `CredentialConcurrencyTest` updated to the new outcomes; `openapi.yaml` callback description updated.
   - [ ] CI: Pest (SQLite and PostgreSQL), Pint, PHPStan pass.
 - **Files:** `app/Http/Controllers/Api/V1/GoogleAuthController.php`, `tests/Feature/GoogleAuthTest.php`, `tests/Feature/CredentialConcurrencyTest.php`, `docs/openapi.yaml`, `docs/TASKS.md`, `docs/PROGRESS.md`
+
+### B-058: Ask Loomora AI chat design and help guide
+
+- **Status:** review
+- **Owner:** claude
+- **Scope:** Owner request (2026-11-28): an AI chat in the current version that helps with the plan and gives clear support answers. Docs only.
+- **Done when:**
+  - [x] Design in `docs/B-058-ai-assistant-design.md` and help guide in `docs/B-058-assistant-help-guide.md`.
+  - [x] `docs/openapi.yaml` documents `POST /assistant/messages` (marked planned) and passes `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`.
+  - [x] Feature list, DECISIONS I10 and PROGRESS (Q-AI-1) updated.
+  - [ ] Owner approves the design.
+- **Files:** `docs/B-058-ai-assistant-design.md`, `docs/B-058-assistant-help-guide.md`, `docs/openapi.yaml`, `docs/02-feature-list.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/PROGRESS.md`
+
+### B-059: Ask Loomora endpoint
+
+- **Status:** blocked
+- **Owner:** claude
+- **Blocked on:** Q-AI-1: which AI provider and model (Gemini Flash free tier, Claude Haiku 5.5, or another)? Also waits for the owner to approve B-058. The real API key is added by the owner on Render at launch; tests never need it.
+- **Plan:**
+  1. `config/assistant.php` reading `ASSISTANT_PROVIDER`, `ASSISTANT_API_KEY`, `ASSISTANT_MODEL`; empty values in `.env.example`.
+  2. Move the help guide to `resources/assistant/help-guide.en.md`; add `resources/assistant/instructions.md` from design section 2.
+  3. `AssistantContext` (the user's own data, design section 4), `AssistantClient` interface plus one provider client using Laravel's HTTP client (20 s timeout, one retry on 5xx), `AssistantService` validating actions with the existing to-do and schedule rules.
+  4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiter `assistant` (30/day, 6/min per user). 503 without key or on provider failure. Logs hold no message text.
+  5. Pest tests with a fake client (design section 10); remove "planned" from the `openapi.yaml` description.
+- **Done when:**
+  - [ ] Pest (SQLite and PostgreSQL), Pint and PHPStan pass in CI.
+  - [ ] `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` passes.
+- **Files:** `config/assistant.php`, `.env.example`, `resources/assistant/*`, `app/Services/Assistant/*`, `app/Http/Controllers/Api/V1/AssistantController.php`, `app/Http/Requests/Assistant/AssistantMessageRequest.php`, `app/Providers/AppServiceProvider.php`, `routes/api.php`, `tests/Feature/AssistantTest.php`, `docs/openapi.yaml`, `docs/TASKS.md`, `docs/PROGRESS.md`
+
