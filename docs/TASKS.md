@@ -624,26 +624,26 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-058: Ask Loomora AI chat design and help guide
 
-- **Status:** review
+- **Status:** done
 - **Owner:** claude
 - **Scope:** Owner request (2026-11-28): an AI chat in the current version that helps with the plan and gives clear support answers. Docs only.
 - **Done when:**
   - [x] Design in `docs/B-058-ai-assistant-design.md` and help guide in `docs/B-058-assistant-help-guide.md`.
   - [x] `docs/openapi.yaml` documents `POST /assistant/messages` (marked planned) and passes `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`.
   - [x] Feature list, DECISIONS I10 and PROGRESS (Q-AI-1) updated.
-  - [ ] Owner approves the design.
+  - [x] Owner approves the design (2026-11-28).
 - **Files:** `docs/B-058-ai-assistant-design.md`, `docs/B-058-assistant-help-guide.md`, `docs/openapi.yaml`, `docs/02-feature-list.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/PROGRESS.md`
 
 ### B-059: Ask Loomora endpoint
 
-- **Status:** todo
+- **Status:** review
 - **Owner:** claude
 - **Provider:** Gemini API free tier, `gemini-3.5-flash-lite` (Q-AI-1). Starts after the owner approves B-058. The real API key is added by the owner on Render at launch; tests never need it.
 - **Plan:**
-  1. `config/assistant.php` reading `ASSISTANT_PROVIDER`, `ASSISTANT_API_KEY`, `ASSISTANT_MODEL`; empty values in `.env.example`.
+  1. `config/assistant.php` reading `ASSISTANT_API_KEY` and `ASSISTANT_MODEL`; empty values in `.env.example`.
   2. Move the help guide to `resources/assistant/help-guide.en.md`; add `resources/assistant/instructions.md` from design section 2.
   3. `AssistantContext` (the user's own data, design section 4), `AssistantClient` interface plus one provider client using Laravel's HTTP client (20 s timeout, one retry on 5xx), `AssistantService` validating actions with the existing to-do and schedule rules.
-  4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiters `assistant` (30/day, 6/min per user) and `assistant-global` (400/day). 503 without key, on provider failure or on a Gemini 429. First confirm the model supports function calling. Logs hold no message text.
+  4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiter `assistant` (6/min and 30/day per user, 400/day app-wide). 503 without key, on provider failure or on a Gemini 429. First confirm the model supports function calling. Logs hold no message text.
   5. Pest tests with a fake client (design section 10); remove "planned" from the `openapi.yaml` description.
 - **Done when:**
   - [ ] Pest (SQLite and PostgreSQL), Pint and PHPStan pass in CI.

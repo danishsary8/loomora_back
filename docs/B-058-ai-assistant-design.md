@@ -8,7 +8,7 @@ Owner request (2026-11-28): an AI chat in the current version that helps with th
 **Ask Loomora** is a chat sheet for signed-in users. It does two jobs:
 
 1. **Plan helper.** It answers questions about the user's own plan ("What's left today?", "How much did I focus this week?") and **suggests** changes ("Add 'Gym' tomorrow at 18:00", "Break 'Finish report' into steps"). A suggestion is a card with **Add** and **Dismiss**. Nothing changes until the user taps Add.
-2. **Support.** It answers "how do I…" and "why does…" questions about Loomora from a written help guide ([B-058-assistant-help-guide.md](B-058-assistant-help-guide.md)). When it cannot help, it says so and offers **Send feedback** (the existing feedback sheet).
+2. **Support.** It answers "how do I…" and "why does…" questions about Loomora from a written help guide ([`resources/assistant/help-guide.en.md`](../resources/assistant/help-guide.en.md)). When it cannot help, it says so and offers **Send feedback** (the existing feedback sheet).
 
 It serves all three pillars: Plan (suggest to-dos, subtasks, schedule items), Focus (answers about focus time), Review (explains stats and recaps).
 
@@ -24,10 +24,13 @@ We do not train or fine-tune a model. A hosted model is steered on every request
 | Part | What it holds | Where it lives |
 |---|---|---|
 | **Instructions** (system prompt) | Role, tone, rules, refusals, when to suggest an action, when to hand off to feedback | `resources/assistant/instructions.md` (backend) |
-| **Help guide** | Plain facts about every Loomora screen and feature, with the exact button labels | `resources/assistant/help-guide.en.md` (backend), drafted in [B-058-assistant-help-guide.md](B-058-assistant-help-guide.md) |
+| **Help guide** | Plain facts about every Loomora screen and feature, with the exact button labels | [`resources/assistant/help-guide.en.md`](../resources/assistant/help-guide.en.md) (backend) |
 | **User context** | A short, freshly built summary of the user's own data (section 4) | Built per request, never stored |
 
-Keeping the bot "trained" = keeping the help guide true. Rule: **any task that adds or renames a user-facing feature or label updates the help guide in the same PR.** A test keeps it honest (section 9).
+Keeping the bot "trained" = keeping the help guide true. Rules for editing it:
+- Use the exact button and field labels from the frontend's `src/i18n/en.json`, in quotes.
+- Only describe what exists today. Planned features go in "Not available yet".
+- **Any task that adds or renames a user-facing feature or label updates the help guide in the same PR.**
 
 ### Instructions (summary of `instructions.md`)
 - You are Loomora's assistant. Be short, friendly and concrete. Plain words, no jargon. Use at most 5 short sentences or a short list.
@@ -93,9 +96,9 @@ Response `200`:
 
 | `type` | Fields | What the app does on **Add** |
 |---|---|---|
-| `create_todo` | `todo`: `TodoInput` without `parent_id` and `remind_at` | `POST /todos` |
+| `create_todo` | `todo`: `title`, and optionally `category`, `due_date`, `priority`, `repeat_rule` | `POST /todos` |
 | `add_subtasks` | `parent_id`, `titles` (1 to 8, each 1 to 200 chars) | One `POST /todos` per title with `parent_id` |
-| `create_schedule_item` | `item`: `ScheduleItemInput` | `POST /schedule/items` |
+| `create_schedule_item` | `item`: `title`, `start_time`, `end_time`, `days`, and optionally `category` | `POST /schedule/items` |
 | `open_feedback` | none | Opens the Send feedback sheet |
 
 Actions reuse the existing request shapes, so the app saves them through the existing endpoints and all current validation, limits and guest/account rules apply. The server also validates each proposed action with the same rules before returning it and drops any that fail (and any `parent_id` that is not one of the user's top-level to-dos).
@@ -109,8 +112,7 @@ Actions reuse the existing request shapes, so the app saves them through the exi
 | 503 | No key configured, provider down or timed out | "Ask Loomora is not available right now." with retry |
 
 ## 6. Limits and cost
-- Rate limiter `assistant`: **30 messages per day and 6 per minute per user** (alongside the existing `feedback` and `api` limiters).
-- Rate limiter `assistant-global`: **400 messages per day for the whole app**, below the Gemini free-tier quota (about 500 requests per day per Google Cloud project for Flash-Lite), so users get our 429 message instead of a Google error. If Gemini still answers 429, the endpoint returns 503.
+- Rate limiter `assistant`: **6 messages per minute and 30 per day per user**, plus **400 messages per day for the whole app**, below the Gemini free-tier quota (about 500 requests per day per Google Cloud project for Flash-Lite), so users get our 429 message instead of a Google error. If Gemini still answers 429, the endpoint returns 503.
 - Model output capped (about 400 tokens); request timeout 20 s; one retry on a provider 5xx.
 - On the free tier there is no bill. If the owner later enables billing, they set a monthly budget alert in Google Cloud first.
 - 10 beta users at a few messages a day fit inside the free quota; 30 a day each would not, which is what the global limiter protects.
@@ -131,11 +133,10 @@ AssistantController → AssistantService → AssistantClient (interface)
                                          └─ <Provider>Client (one class per provider)
 ```
 
-Config (`config/assistant.php`, values from env, empty in `.env.example`):
+Config (`config/assistant.php`, values from env, empty in `.env.example`). Gemini is the only client today, so there is no provider switch; another provider is one more `AssistantClient` class and one line in `AppServiceProvider`.
 ```
-ASSISTANT_PROVIDER=        # gemini
 ASSISTANT_API_KEY=         # set on Render only
-ASSISTANT_MODEL=           # gemini-3.5-flash-lite
+ASSISTANT_MODEL=           # empty means gemini-3.5-flash-lite
 ```
 With no key, the endpoint answers 503 and the sheet shows its "not available right now" state.
 
@@ -155,7 +156,7 @@ With no key, the endpoint answers 503 and the sheet shows its "not available rig
 ## 10. Tests
 - **Backend (Pest):** fake `AssistantClient`; 401 guest; 422 bad messages; 429 after the limit; 503 without key; context holds only the user's own data and no notes/email; invalid or foreign-owned actions are dropped; logs contain no message text. A test checks that the help guide file exists and is included in the instructions sent to the client.
 - **Frontend (Vitest + Playwright, mocked endpoint):** guest card; send and reply; Add on each action type calls the right endpoint; Dismiss; 429/503/offline states; 375 px layout and axe check.
-- **Help-guide check (manual, before launch):** a list of 20 sample questions (in the help guide, section "Sample questions") run against the real model; each answer must name the right buttons and invent nothing.
+- **Help-guide check (manual, before launch):** a list of 20 sample questions (section 12) run against the real model; each answer must name the right buttons and invent nothing.
 
 ## 11. Tasks
 | Task | Repo | What |
@@ -164,3 +165,25 @@ With no key, the endpoint answers 503 and the sheet shows its "not available rig
 | B-059 | back | `POST /assistant/messages`: service, context, provider client, limiter, tests |
 | UX-034 | front | Ask Loomora sheet, action cards, entry points, states, tests |
 | UX-035 | front | Privacy page section for the assistant |
+
+## 12. Sample questions (for the pre-launch check)
+1. How do I add a to-do for tomorrow?
+2. How do I make a to-do repeat every Monday?
+3. What's the difference between Today and Week?
+4. How do I change only today's class time?
+5. How do I copy Monday to Tuesday and Wednesday?
+6. Why did my streak reset?
+7. How do I set a reminder? Will my phone ring?
+8. How do Pomodoro breaks work here?
+9. How do I record laps?
+10. Where do I see how much I focused this week?
+11. What does "Plan vs reality" mean?
+12. How do I pin a note?
+13. How do I switch to 24-hour time?
+14. How do I install Loomora on my iPhone?
+15. I used it as a guest. Will I lose my plan if I sign up?
+16. I didn't get the confirmation email.
+17. How do I delete my account?
+18. Can I share my plan with a friend? (not available)
+19. Can I use Loomora in Khmer? (not yet)
+20. The app shows an error when I save a to-do. (hand off to feedback)

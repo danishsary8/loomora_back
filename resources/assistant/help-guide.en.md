@@ -1,13 +1,4 @@
-# Ask Loomora: help guide (draft for B-058)
-
-This is the knowledge the assistant answers support questions from. B-059 moves it to `resources/assistant/help-guide.en.md` and sends it with every request.
-
-Rules for editing:
-- Use the exact button and field labels from `src/i18n/en.json` (frontend), in quotes.
-- Only describe what exists today. Planned features go in "Not available yet".
-- Any PR that adds or renames a user-facing feature or label updates this guide.
-
----
+# Loomora help guide
 
 ## About Loomora
 Loomora helps you plan your day, focus on it, and see how it really went. It has five main screens: **Today**, **Week**, **Focus**, **Insights** and **Notes**. **Profile** opens from the avatar button in the header. On a phone the screens are in the bottom bar; on a tablet or computer they are in the side bar.
@@ -91,27 +82,3 @@ Phone push notifications, Khmer language, quick-add by typing a sentence (for ex
 
 ## When to hand off to Send feedback
 Always offer "Send feedback" for: something that looks like a bug, missing or wrong data, sign-in or email problems not solved by the steps above, account deletion problems, and feature requests.
-
----
-
-## Sample questions (for the pre-launch check)
-1. How do I add a to-do for tomorrow?
-2. How do I make a to-do repeat every Monday?
-3. What's the difference between Today and Week?
-4. How do I change only today's class time?
-5. How do I copy Monday to Tuesday and Wednesday?
-6. Why did my streak reset?
-7. How do I set a reminder? Will my phone ring?
-8. How do Pomodoro breaks work here?
-9. How do I record laps?
-10. Where do I see how much I focused this week?
-11. What does "Plan vs reality" mean?
-12. How do I pin a note?
-13. How do I switch to 24-hour time?
-14. How do I install Loomora on my iPhone?
-15. I used it as a guest. Will I lose my plan if I sign up?
-16. I didn't get the confirmation email.
-17. How do I delete my account?
-18. Can I share my plan with a friend? (not available)
-19. Can I use Loomora in Khmer? (not yet)
-20. The app shows an error when I save a to-do. (hand off to feedback)

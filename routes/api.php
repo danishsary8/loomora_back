@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AssistantController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DailyIntentionController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
@@ -59,6 +60,8 @@ Route::prefix('v1')->group(function () {
 
         Route::get('days/{date}/intention', [DailyIntentionController::class, 'show'])->name('days.intention.show');
         Route::put('days/{date}/intention', [DailyIntentionController::class, 'update'])->name('days.intention.update');
+
+        Route::post('assistant/messages', AssistantController::class)->middleware('throttle:assistant')->name('assistant.messages');
 
         Route::get('stats/summary', StatsSummaryController::class)->name('stats.summary');
         Route::get('streak', [StreakController::class, 'show'])->name('streak');

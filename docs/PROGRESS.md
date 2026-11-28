@@ -885,3 +885,16 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, 4 warnings, the same 4 as before this change (localhost server, `/health` 4xx, two Google redirects 2xx). Help-guide labels checked against `Loomora_front/src/i18n/en.json`.
 - **Problems:** none.
 - **Questions:** Q-AI-1 (provider) in Open questions.
+
+### 2026-11-28: B-059 Ask Loomora endpoint
+- **Branch / PR:** `claude/trusting-wright-6llqvj` (the session's only push branch, so it follows B-058 on the same branch).
+- **Plan:**
+  1. Config and empty `.env.example` values; the help guide moves to `resources/assistant/` (shipped in the Docker image, unlike `docs/`) next to new `instructions.md`.
+  2. `AssistantClient` interface with `GeminiClient` (`generateContent`, `x-goog-api-key`, 20 s timeout, one retry on 5xx, no retry on 429, no message text in logs).
+  3. `AssistantContext` (own to-dos, 7-day schedule, intention, streak, 7-day totals; no email or notes) and `AssistantActions` (function declarations, and each suggestion checked by running `StoreTodoRequest` / `StoreScheduleItemRequest` as if the app had sent it).
+  4. `AssistantMessageRequest`, `AssistantController`, route under `auth:sanctum` with limiter `assistant` (6/min and 30/day per user, 400/day app-wide).
+  5. Pest tests with a faked Gemini.
+- **What changed:** `config/assistant.php`, `.env.example` (`ASSISTANT_API_KEY`, `ASSISTANT_MODEL`), `resources/assistant/{instructions.md,help-guide.en.md}`, `app/Services/Assistant/*`, `app/Http/Requests/Assistant/AssistantMessageRequest.php`, `app/Http/Controllers/Api/V1/AssistantController.php`, `lang/en/assistant.php`, `routes/api.php`, `app/Providers/AppServiceProvider.php` (binding and limiter), `tests/Feature/AssistantTest.php`. `openapi.yaml`: no longer marked planned; limits stated; `create_todo` has no `notes` and `create_schedule_item` lists only the fields returned. `ASSISTANT_PROVIDER` was dropped from the design: there is one provider, and the interface keeps a second one cheap.
+- **How it was verified:** `php -l` on every new and changed PHP file: no errors. `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, the same 4 older warnings. Pest, Pint and PHPStan were **not** run here: `composer install` fails because package downloads from GitHub are refused in this sandbox (HTTP 403), so they must run in CI.
+- **Problems:** Gemini function calling on `gemini-3.5-flash-lite` is assumed from the API docs and must be confirmed with the real key (send "Add Gym tomorrow at 6pm" and check a `create_todo` action comes back).
+- **Questions:** none.

@@ -50,7 +50,7 @@ tags:
   - name: Focus
     description: Finished Focus sessions (countdown with breaks, or stopwatch with laps).
   - name: Assistant
-    description: Ask Loomora, the AI chat for signed-in users (planned).
+    description: Ask Loomora, the AI chat for signed-in users.
 security:
   - bearerAuth: []
 
@@ -2254,14 +2254,15 @@ paths:
       operationId: sendAssistantMessage
       summary: Ask Loomora (AI assistant)
       description: |
-        Planned in B-059 (design: `docs/B-058-ai-assistant-design.md`); not live yet.
+        Design: `docs/B-058-ai-assistant-design.md` (backend repo). Uses the Gemini API.
         Sends the conversation so far and returns the assistant's reply plus 0 to 3 suggested actions.
         The server stores no chat history; the app keeps the conversation and sends the last turns each time.
         Context sent to the AI provider is built from the signed-in user's own to-dos, schedule, intention,
         streak and last 7 days of stats (no email, no notes text). Suggested actions are not saved: the app
         saves one only when the user taps Add, through the existing endpoints. Every action is validated with
         the same rules as those endpoints before it is returned, and invalid ones are dropped.
-        Limited to 30 messages per day and 6 per minute per user.
+        Limited to 6 messages per minute and 30 per day per user, and 400 per day for the whole app
+        (under the provider's free quota).
       requestBody:
         required: true
         content:
@@ -2414,7 +2415,6 @@ components:
                 category: { $ref: '#/components/schemas/Category' }
                 due_date: { type: [string, 'null'], format: date }
                 priority: { $ref: '#/components/schemas/Priority' }
-                notes: { type: [string, 'null'], maxLength: 2000 }
                 repeat_rule:
                   oneOf:
                     - $ref: '#/components/schemas/RepeatRule'
@@ -2440,7 +2440,15 @@ components:
           required: [type, item]
           properties:
             type: { type: string, const: create_schedule_item }
-            item: { $ref: '#/components/schemas/ScheduleItemInput' }
+            item:
+              type: object
+              required: [title, start_time, end_time, days]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                category: { $ref: '#/components/schemas/Category' }
+                start_time: { $ref: '#/components/schemas/Time' }
+                end_time: { $ref: '#/components/schemas/Time' }
+                days: { $ref: '#/components/schemas/Weekdays' }
         - type: object
           title: open_feedback
           description: The app opens the Send feedback sheet. Used when the assistant cannot help.

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Assistant\AssistantClient;
+use App\Services\Assistant\GeminiClient;
 use App\Support\FrontendOrigin;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -18,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(AssistantClient::class, fn () => new GeminiClient(config('assistant.api_key'), config('assistant.model')));
     }
 
     /**
@@ -44,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('feedback', fn (Request $request) => Limit::perHour(10)->by($request->user()?->id ?: $request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+
+        // Per user first, then the whole app, which stays under the provider's free daily quota.
+        RateLimiter::for('assistant', fn (Request $request) => [
+            Limit::perMinute(config('assistant.limits.per_user_per_minute'))->by('minute:'.$request->user()->id),
+            Limit::perDay(config('assistant.limits.per_user_per_day'))->by('day:'.$request->user()->id),
+            Limit::perDay(config('assistant.limits.app_per_day'))->by('app'),
+        ]);
 
         // Production mail goes through Brevo's API (MAIL_MAILER=brevo, BREVO_API_KEY).
         Mail::extend('brevo', fn () => (new BrevoTransportFactory)->create(
