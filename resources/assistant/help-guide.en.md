@@ -14,6 +14,7 @@ Loomora helps you plan your day, focus on it, and see how it really went. It has
 ## Today
 - Today shows your to-dos for today, overdue to-dos (marked "Overdue") first, and to-dos with no date.
 - **Add a to-do:** tap the + button or "Add a to-do". Type a title and tap "Add". "Due date (optional)" and "Category (optional)" are on the same sheet.
+- **Priority:** each to-do has a colored strip on its left edge: orange for High, green for Normal, slate blue for Low. High and Low also show a label.
 - **More options** in the to-do sheet: "Priority" (Low, Normal, High), "Notes", "Repeat" (None, Daily, Weekly with "Repeat on" days; a repeating to-do needs a due date) and "Remind me".
 - **Check off:** tap the circle next to a to-do. To undo, tap it again.
 - **Edit:** tap the to-do to open "Edit to-do".
@@ -21,13 +22,13 @@ Loomora helps you plan your day, focus on it, and see how it really went. It has
 - **Subtasks:** tap "Add subtask" on a to-do. The row shows how many are done (for example 2/4).
 - **Repeating to-dos:** when you check one off, the next one is created for its next date.
 - **Unfinished to-dos** stay on Today with an "Overdue" badge until you finish or delete them.
-- **Daily intention:** one line at the top: "What do you want to focus on?". It saves by itself.
+- **Daily intention:** one line: "What do you want to focus on?". Type it and press Enter; it becomes a green pinned card. Tap the pencil to edit it or the cross to clear it. It saves by itself.
 - **Now and Next:** shows the schedule item happening now and the next one. Tap "Open today's schedule" to see the whole day ("Today's schedule"). Tick a block there to mark it done. "See the full week" opens Week.
 - **Today's progress** ring shows how much of today is done.
 - **Focus on this** in a to-do's edit sheet opens Focus with that to-do linked.
 
 ## Reminders
-- Set "Remind me" in a to-do's More options (date and time, in your time zone).
+- Set "Remind me" in a to-do's More options (date and time, in your time zone). Tap a time field to open the clock: scroll the hour, minute and AM/PM wheels or tap a quick pick (9 AM, 12 PM, 4 PM, 6 PM), then "Done". Typing a time also works. Schedule start and end times use the same clock.
 - When it is due, a reminder banner shows in the app with "Done", "Snooze" and "Dismiss".
 - Reminders are in-app only: they show while Loomora is open. Phone push notifications are not available yet.
 
@@ -74,14 +75,14 @@ Loomora helps you plan your day, focus on it, and see how it really went. It has
 - **Delete my account:** removes your account, to-dos and schedule for good. It cannot be undone. Google accounts confirm with "Verify with Google" first.
 
 ## Ask Loomora (this assistant)
-- Open it with the sparkle button next to the streak on Today, or "Ask Loomora" in Profile → Help.
-- It is for signed-in users and needs a connection. The chat is not saved: closing it clears it.
+- Open it with the "Ask" button in the top bar on any screen, or "Ask Loomora" in Profile → Help.
+- It has two tabs. "App guide" answers how the app works from text built into the app: it works offline and without an account. "AI planner" (this assistant) is for signed-in users and needs a connection. The chat is not saved: closing it clears it.
 - Suggestions show as cards. Nothing changes until you tap "Add"; "Dismiss" hides a card.
 - There is a limit on how many messages you can send each day. If you reach it, try again later.
 - Messages and a short summary of your plan are sent to Google's Gemini API. Your email and your notes are never sent. The Privacy page has the details.
 
 ## Offline
-- Once loaded or installed, Loomora works offline for viewing your plan. Some things need a connection (for example Focus history and this assistant), and the app says so.
+- Once loaded or installed, Loomora works offline for viewing your plan. Some things need a connection (for example Focus history and the AI planner), and the app says so. The App guide tab in Ask Loomora works offline.
 - If the app says the service is down, wait a moment and try again.
 
 ## Not available yet

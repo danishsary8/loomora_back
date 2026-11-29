@@ -899,3 +899,8 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Problems:** Gemini function calling on `gemini-3.5-flash-lite` is assumed from the API docs and must be confirmed with the real key (send "Add Gym tomorrow at 6pm" and check a `create_todo` action comes back).
 - **Questions:** none.
 - **Follow-up (2026-11-29):** CI first failed on Pint (an extra blank line in `AssistantTest.php`); fixed, and the `test` and `docker` jobs then passed. The help guide gained an "Ask Loomora (this assistant)" section describing the frontend chat (UX-034) and what is sent to Gemini.
+
+### 2026-11-29: Help guide sync with the frontend usability round (UX-036 to UX-039)
+- **What changed:** `resources/assistant/help-guide.en.md` only: the pinned Daily intention, the priority color strip, the AM/PM clock picker for reminders and schedule times, the "Ask" button in the top bar, and the split of Ask Loomora into the offline App guide and this AI planner (frontend DEC-006). No code or API change.
+- **How it was verified:** read through against the frontend strings in `Loomora_front/src/i18n/en.json`; no tests read this file.
+- **Questions:** none.
