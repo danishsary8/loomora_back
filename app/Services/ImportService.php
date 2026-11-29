@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DailyIntention;
 use App\Models\ScheduleCheckin;
 use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
@@ -175,7 +176,8 @@ class ImportService
     }
 
     /**
-     * One intention per day: a day the user already has one for is left as it is.
+     * Up to MAX_PER_DAY intentions per day, in the order sent. A day the user already has
+     * intentions for is left as it is (the server copy wins).
      *
      * @param  list<array<string, mixed>>  $rows
      * @return array{created: int, skipped: int}
@@ -183,14 +185,18 @@ class ImportService
     private function intentions(User $user, array $rows): array
     {
         $taken = $user->dailyIntentions()->whereIn('local_date', array_column($rows, 'date'))->pluck('local_date')->flip();
+        $nextPosition = [];
         $created = 0;
 
         foreach ($rows as $row) {
-            if ($taken->has($row['date'])) {
+            $date = $row['date'];
+            $position = $nextPosition[$date] ?? 0;
+            if ($taken->has($date) || $position >= DailyIntention::MAX_PER_DAY) {
                 continue;
             }
 
-            $user->dailyIntentions()->create(['local_date' => $row['date'], 'text' => $row['text']]);
+            $user->dailyIntentions()->create(['local_date' => $date, 'position' => $position, 'text' => $row['text']]);
+            $nextPosition[$date] = $position + 1;
             $created++;
         }
 

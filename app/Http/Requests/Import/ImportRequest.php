@@ -88,7 +88,7 @@ class ImportRequest extends FormRequest
             'focus_sessions.*.id' => ['required', 'uuid', 'distinct:ignore_case'],
 
             'daily_intentions' => ['sometimes', 'array', 'max:'.self::MAX_INTENTIONS],
-            'daily_intentions.*.date' => ['required', 'date_format:Y-m-d', 'distinct'],
+            'daily_intentions.*.date' => ['required', 'date_format:Y-m-d'],
             'daily_intentions.*.text' => ['required', 'string', 'min:1', 'max:'.DailyIntention::MAX_TEXT_LENGTH],
 
             'checkins' => ['sometimes', 'array', 'max:'.self::MAX_CHECKINS],
