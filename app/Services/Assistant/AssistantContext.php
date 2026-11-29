@@ -39,7 +39,7 @@ class AssistantContext
                 'time_format' => $user->time_format,
                 'week_starts_on' => $user->week_starts_on,
             ],
-            'intention_today' => $user->dailyIntentions()->whereDate('local_date', $today)->value('text'),
+            'intentions_today' => $user->dailyIntentions()->whereDate('local_date', $today)->orderBy('position')->pluck('text')->all(),
             'todos_today' => $this->todos($user, $today),
             'schedule_next_7_days' => $this->schedule($user, $now),
             'streak' => ['current' => $user->current_streak, 'longest' => $user->longest_streak],

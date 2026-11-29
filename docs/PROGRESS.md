@@ -904,3 +904,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What changed:** `resources/assistant/help-guide.en.md` only: the pinned Daily intention, the priority color strip, the AM/PM clock picker for reminders and schedule times, the "Ask" button in the top bar, and the split of Ask Loomora into the offline App guide and this AI planner (frontend DEC-006). No code or API change.
 - **How it was verified:** read through against the frontend strings in `Loomora_front/src/i18n/en.json`; no tests read this file.
 - **Questions:** none.
+
+### 2026-11-29: B-060 Several daily intentions per day
+- **Branch / PR:** `feat/B-060-multiple-intentions` (owner asked for one branch per big task).
+- **Plan:** see B-060 in TASKS.
+- **What changed:** migration adds `position` and moves the unique key to (user, day, position) without touching existing rows; `DailyIntentionService` reads and replaces a day's ordered list in one transaction; new `GET`/`PUT /days/{date}/intentions`; the old `/intention` pair now reads and writes the first item so installed apps that have not updated keep working; import accepts several rows per day (up to 5, in order, the server copy still wins); the assistant context lists `intentions_today`. `openapi.yaml` and `08-data-model.md` updated.
+- **How it was verified:** `php -l` on every changed file; `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, the same 4 older warnings. Pest, Pint and PHPStan were not run here (`composer install` cannot download packages in this sandbox), so CI runs them.
+- **Questions:** none.
+

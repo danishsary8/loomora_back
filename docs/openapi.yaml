@@ -1515,7 +1515,7 @@ paths:
       operationId: getDailyIntention
       summary: The intention for a day
       description: |
-        One short line the user sets for a local day. `text` is null when none is set. `date` must be a real
+        Kept for clients from before B-060: the first of the day's intentions, or null. `date` must be a real
         `Y-m-d` date within 366 days of the user's today (before or after); otherwise 422.
       responses:
         '200':
@@ -1529,8 +1529,8 @@ paths:
       operationId: putDailyIntention
       summary: Set or clear the intention for a day
       description: |
-        Creates the intention or replaces the existing one (one per user and day). `text` must be sent: up to
-        200 characters after trimming. An empty string, blank text or null deletes it. Same date rules as GET.
+        Kept for clients from before B-060: the day's list becomes this one text. `text` must be sent: up to
+        200 characters after trimming. An empty string, blank text or null clears the day. Same date rules as GET.
       requestBody:
         required: true
         content:
@@ -1547,6 +1547,54 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/IntentionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /days/{date}/intentions:
+    parameters:
+      - $ref: '#/components/parameters/DatePath'
+    get:
+      tags: [Days]
+      operationId: listDailyIntentions
+      summary: The intentions for a day, in order
+      description: |
+        Up to 5 short lines the user sets for a local day (B-060). `items` is empty when none is set. Same date rules
+        as `/days/{date}/intention`.
+      responses:
+        '200':
+          $ref: '#/components/responses/IntentionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags: [Days]
+      operationId: putDailyIntentions
+      summary: Replace the intentions for a day
+      description: |
+        The day's list becomes exactly `items`, in order. Each item is trimmed and blank items are dropped; an empty
+        list clears the day. At most 5 items of up to 200 characters each.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: [string, 'null']
+                    maxLength: 200
+            example:
+              items: [Drink water 3L, Finish the essay outline]
+      responses:
+        '200':
+          $ref: '#/components/responses/IntentionsResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '422':
@@ -2172,7 +2220,7 @@ paths:
                 daily_intentions:
                   type: array
                   maxItems: 1000
-                  description: One per day. A day the user already has an intention for is skipped (the server copy wins).
+                  description: Up to 5 rows per day, kept in the order sent. A day the user already has intentions for is skipped (the server copy wins), and rows past the fifth for a day are skipped.
                   items:
                     type: object
                     required: [date, text]
@@ -3097,6 +3145,31 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             message: If an account exists for that email, we sent a reset link.
+    IntentionsResponse:
+      description: The day's intentions in order, wrapped in `data`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [date, items]
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  items:
+                    type: array
+                    maxItems: 5
+                    items:
+                      type: string
+                      maxLength: 200
+          example:
+            data:
+              date: '2026-10-24'
+              items: [Drink water 3L, Finish the essay outline]
     IntentionResponse:
       description: The day's intention, wrapped in `data`.
       content:

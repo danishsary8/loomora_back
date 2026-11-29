@@ -60,6 +60,8 @@ Route::prefix('v1')->group(function () {
 
         Route::get('days/{date}/intention', [DailyIntentionController::class, 'show'])->name('days.intention.show');
         Route::put('days/{date}/intention', [DailyIntentionController::class, 'update'])->name('days.intention.update');
+        Route::get('days/{date}/intentions', [DailyIntentionController::class, 'index'])->name('days.intentions.index');
+        Route::put('days/{date}/intentions', [DailyIntentionController::class, 'replace'])->name('days.intentions.replace');
 
         Route::post('assistant/messages', AssistantController::class)->middleware('throttle:assistant')->name('assistant.messages');
 

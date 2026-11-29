@@ -650,3 +650,12 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [ ] `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` passes.
 - **Files:** `config/assistant.php`, `.env.example`, `resources/assistant/*`, `app/Services/Assistant/*`, `app/Http/Controllers/Api/V1/AssistantController.php`, `app/Http/Requests/Assistant/AssistantMessageRequest.php`, `app/Providers/AppServiceProvider.php`, `routes/api.php`, `tests/Feature/AssistantTest.php`, `docs/openapi.yaml`, `docs/TASKS.md`, `docs/PROGRESS.md`
 
+### B-060: Several daily intentions per day
+
+- **Status:** review
+- **Source:** owner request 2026-11-29 (frontend UX-041).
+- **Plan:** (1) migration: `position` column, unique key (user, day, position), existing rows become position 0; (2) `GET`/`PUT /days/{date}/intentions` with an ordered `items` list (max 5, 200 chars each, blank dropped, empty clears); (3) the single `/intention` endpoints keep working on the first item for older clients; (4) import keeps up to 5 rows per day in order; (5) the assistant context sends `intentions_today` as a list.
+- **Done when:**
+  - [ ] Pest, Pint and PHPStan pass in CI; `npx @redocly/cli lint docs/openapi.yaml` is valid.
+- **Files:** `database/migrations/2026_11_29_000100_allow_several_daily_intentions.php`, `app/Services/DailyIntentionService.php`, `app/Http/Requests/Day/SaveIntentionsRequest.php`, `app/Http/Controllers/Api/V1/DailyIntentionController.php`, `app/Services/ImportService.php`, `app/Http/Requests/Import/ImportRequest.php`, `app/Services/Assistant/AssistantContext.php`, `routes/api.php`, `tests/Feature/DailyIntentionTest.php`, `docs/*`
+

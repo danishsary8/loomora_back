@@ -171,10 +171,69 @@ describe('import', function () {
         'long text' => [['date' => '2026-10-24', 'text' => 'abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij abcdefghij'], 'daily_intentions.0.text'],
     ]);
 
-    it('rejects two rows for the same day', function () {
-        $this->postJson('/api/v1/import', ['daily_intentions' => [
-            ['date' => '2026-10-24', 'text' => 'One'],
-            ['date' => '2026-10-24', 'text' => 'Two'],
-        ]])->assertUnprocessable()->assertJsonValidationErrors('daily_intentions.0.date');
+    it('keeps up to five rows for one day, in the order sent', function () {
+        $rows = array_map(fn (int $n) => ['date' => '2026-10-24', 'text' => "Goal {$n}"], range(1, 6));
+
+        $this->postJson('/api/v1/import', ['daily_intentions' => $rows])
+            ->assertOk()
+            ->assertJsonPath('data.daily_intentions', ['created' => 5, 'skipped' => 1]);
+
+        $this->getJson('/api/v1/days/2026-10-24/intentions')
+            ->assertJsonPath('data.items', ['Goal 1', 'Goal 2', 'Goal 3', 'Goal 4', 'Goal 5']);
+    });
+});
+
+describe('several intentions per day', function () {
+    it('returns an empty list when nothing is set', function () {
+        $this->getJson('/api/v1/days/2026-10-24/intentions')
+            ->assertOk()
+            ->assertExactJson(['data' => ['date' => '2026-10-24', 'items' => []]]);
+    });
+
+    it('replaces the list in order, trims and drops blank items', function () {
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => ['  Drink water  ', '', 'Read', null]])
+            ->assertOk()
+            ->assertExactJson(['data' => ['date' => '2026-10-24', 'items' => ['Drink water', 'Read']]]);
+
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => ['Read']])
+            ->assertOk()
+            ->assertJsonPath('data.items', ['Read']);
+
+        expect(DailyIntention::count())->toBe(1);
+    });
+
+    it('clears the day with an empty list', function () {
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => ['One', 'Two']])->assertOk();
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => []])->assertOk()->assertJsonPath('data.items', []);
+
+        expect(DailyIntention::count())->toBe(0);
+    });
+
+    it('rejects more than five items, a long item and a missing list', function (array $payload, string $key) {
+        $this->putJson('/api/v1/days/2026-10-24/intentions', $payload)->assertUnprocessable()->assertJsonValidationErrors($key);
+    })->with([
+        'six items' => [['items' => ['1', '2', '3', '4', '5', '6']], 'items'],
+        'long item' => [['items' => [str_repeat('a', 201)]], 'items.0'],
+        'missing' => [[], 'items'],
+        'not a list' => [['items' => 'Read'], 'items'],
+    ]);
+
+    it('keeps the single-intention API working on the first item', function () {
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => ['First', 'Second']])->assertOk();
+
+        $this->getJson('/api/v1/days/2026-10-24/intention')->assertJsonPath('data.text', 'First');
+
+        $this->putJson('/api/v1/days/2026-10-24/intention', ['text' => 'Only'])->assertOk();
+        $this->getJson('/api/v1/days/2026-10-24/intentions')->assertJsonPath('data.items', ['Only']);
+    });
+
+    it('never shows or changes another user\'s list', function () {
+        $other = User::factory()->create();
+        $other->dailyIntentions()->create(['local_date' => '2026-10-24', 'text' => 'Theirs']);
+
+        $this->getJson('/api/v1/days/2026-10-24/intentions')->assertJsonPath('data.items', []);
+        $this->putJson('/api/v1/days/2026-10-24/intentions', ['items' => []])->assertOk();
+
+        expect(DailyIntention::where('user_id', $other->id)->value('text'))->toBe('Theirs');
     });
 });
