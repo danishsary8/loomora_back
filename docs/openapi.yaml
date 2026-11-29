@@ -32,7 +32,7 @@ tags:
   - name: Todos
     description: To-dos and the Today list.
   - name: Reminders
-    description: In-app reminders for to-dos. No push notifications yet.
+    description: In-app and browser push reminders for to-dos.
   - name: Feedback
     description: Messages from users and guests.
   - name: Schedule
@@ -1099,6 +1099,121 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+
+  /push/public-key:
+    get:
+      tags: [Reminders]
+      operationId: getPushPublicKey
+      summary: Get the VAPID public key used to subscribe this browser
+      responses:
+        '200':
+          description: The VAPID public key.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [key]
+                    properties:
+                      key:
+                        type: string
+        '401':
+          description: A valid Sanctum bearer token is required.
+        '429':
+          description: Too many requests.
+        '503':
+          description: Web Push is unavailable.
+
+  /push/subscriptions:
+    post:
+      tags: [Reminders]
+      operationId: registerPushSubscription
+      summary: Register or refresh a browser push subscription
+      description: >
+        The endpoint stays bound to the signed-in device until removed or its
+        access token is revoked. Registering it again for the same account
+        associates it with the current token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys, content_encoding]
+              properties:
+                endpoint:
+                  $ref: '#/components/schemas/PushEndpoint'
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh:
+                      type: string
+                      description: Base64url-encoded P-256 public key from PushSubscription.
+                    auth:
+                      type: string
+                      description: Base64url-encoded authentication secret from PushSubscription.
+                content_encoding:
+                  type: string
+                  enum: [aes128gcm, aesgcm]
+      responses:
+        '204':
+          description: Subscription saved.
+        '401':
+          description: A valid Sanctum bearer token is required.
+        '409':
+          description: The endpoint belongs to another account or the account has reached the limit of 10 devices.
+        '422':
+          description: Invalid subscription or unsupported push service.
+        '429':
+          description: Too many requests.
+        '503':
+          description: Web Push is unavailable.
+    delete:
+      tags: [Reminders]
+      operationId: removePushSubscription
+      summary: Remove a browser push subscription from the signed-in account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              properties:
+                endpoint:
+                  $ref: '#/components/schemas/PushEndpoint'
+      responses:
+        '204':
+          description: No subscription for this endpoint remains on the signed-in account.
+        '401':
+          description: A valid Sanctum bearer token is required.
+        '422':
+          description: Invalid endpoint.
+        '429':
+          description: Too many requests.
+        '503':
+          description: Subscription storage is unavailable.
+
+  /internal/run-scheduler:
+    post:
+      tags: [Reminders]
+      operationId: runReminderScheduler
+      summary: Run due reminder delivery
+      security:
+        - schedulerToken: []
+      responses:
+        '204':
+          description: Scheduler run finished or another run is already in progress.
+        '401':
+          description: Scheduler token missing, incorrect, or disabled.
+        '429':
+          description: Too many requests.
+        '503':
+          description: Web Push configuration is unavailable.
 
   /schedule/items:
     get:
@@ -2365,6 +2480,10 @@ paths:
 
 components:
   securitySchemes:
+    schedulerToken:
+      type: apiKey
+      in: header
+      name: X-Scheduler-Token
     bearerAuth:
       type: http
       scheme: bearer
@@ -2421,6 +2540,11 @@ components:
         format: uuid
 
   schemas:
+    PushEndpoint:
+      type: string
+      format: uri
+      maxLength: 1024
+      description: HTTPS endpoint issued by a supported browser push service.
     AssistantMessage:
       type: object
       required: [role, content]

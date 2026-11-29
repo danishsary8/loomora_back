@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
-/** In-app reminders (task B-021). Push notifications come later (docs/02). */
+/** In-app reminders (task B-021). */
 class ReminderController extends Controller
 {
     public function due(Request $request): AnonymousResourceCollection

@@ -912,3 +912,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** `php -l` on every changed file; `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, the same 4 older warnings. Pest, Pint and PHPStan were not run here (`composer install` cannot download packages in this sandbox), so CI runs them.
 - **Questions:** none.
 
+### 2026-11-29: B-061 Web Push for to-do reminders
+
+- **Branch:** `feat/B-061-push-notifications` into `v2-rebuild`.
+- **What changed:** Added bearer-bound device subscriptions, VAPID-encrypted reminder delivery, and a rate-limited scheduler route. Push checks session and reminder eligibility before sending to each device. Snoozing re-arms a reminder, and revoking a token removes that device. Password resets and account deletion revoke all device registrations.
+- **Verification:** The focused SQLite suite passed 45 tests and 222 assertions, including snooze and sign-out during delivery, stale provider responses, and the encrypted provider request. Redocly validated the API contract with four pre-existing warnings.
+- **Open:** Render VAPID values, the one-minute scheduler, and end-to-end browser delivery are part of the deployment and frontend verification. A provider failure can skip a claimed push. The in-app reminder remains available.
