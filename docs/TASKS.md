@@ -228,7 +228,7 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 - **Steps:**
   1. Migration: `todos.remind_at` timestamptz null (stored UTC), `todos.remind_dismissed_at` timestamptz null. Not allowed on subtasks.
   2. `GET /reminders/due` returns the user's undone, non-deleted to-dos where `remind_at <= now` and not dismissed, oldest first (max 50). `POST /todos/{todo}/reminder/dismiss` sets `remind_dismissed_at`. `POST /todos/{todo}/reminder/snooze {minutes: 5|10|30|60}` sets `remind_at = now + minutes` and clears the dismissal. Changing `remind_at` clears the dismissal.
-  3. No push notifications (docs/02: Later). Update `docs/openapi.yaml` and `POST /import`.
+  3. This task covers in-app delivery. Web Push is tracked in B-061. Update `docs/openapi.yaml` and `POST /import`.
 - **Done when:**
   - [x] Tests pass for: due list contents and order, done and deleted to-dos excluded, dismiss, snooze values (other values return 422), another user's to-do returns 404
   - [x] Pint, static analysis and Redocly lint pass
@@ -659,3 +659,14 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [ ] Pest, Pint and PHPStan pass in CI; `npx @redocly/cli lint docs/openapi.yaml` is valid.
 - **Files:** `database/migrations/2026_11_29_000100_allow_several_daily_intentions.php`, `app/Services/DailyIntentionService.php`, `app/Http/Requests/Day/SaveIntentionsRequest.php`, `app/Http/Controllers/Api/V1/DailyIntentionController.php`, `app/Services/ImportService.php`, `app/Http/Requests/Import/ImportRequest.php`, `app/Services/Assistant/AssistantContext.php`, `routes/api.php`, `tests/Feature/DailyIntentionTest.php`, `docs/*`
 
+
+### B-061: Web Push for to-do reminders
+
+- **Status:** review
+- **Source:** Owner request, 2026-11-29.
+- **Plan:**
+  1. Store browser push subscriptions bound to an active Sanctum token and expose authenticated subscription and public-key endpoints.
+  2. Claim eligible reminders once per scheduled time, deliver to each subscribed device, and remove expired subscriptions.
+  3. Add a rate-limited scheduler endpoint and document VAPID and external scheduler setup.
+  4. Update the API contract and verify subscription lifecycle, reminder delivery, snoozing, and scheduler authorization.
+- **Done when:** Backend CI passes and Render serves the new routes. The owner configures VAPID and the external scheduler before the frontend rollout.

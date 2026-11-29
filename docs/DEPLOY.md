@@ -140,6 +140,40 @@ Run registration, mail and Google checks only on an approved, disposable staging
 5. **Staging Google sign-in:** use an approved test account on the paired staging frontend. A `redirect_uri_mismatch` error from Google means the redirect URI in Part 3 does not exactly match `GOOGLE_REDIRECT_URI`.
 6. **CORS:** the web app should load data without "CORS" errors in the browser console. If it shows them, check that `FRONTEND_URL` exactly matches the address in the browser bar (https, no trailing `/`).
 
+## Enable Web Push
+
+Generate a VAPID key pair once per environment from a checkout with Composer dependencies installed. Store it securely and keep it stable across deploys. Key rotation requires browsers to subscribe again.
+
+```sh
+php -r 'require "vendor/autoload.php"; print_r(Minishlink\WebPush\VAPID::createVapidKeys());'
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
+
+In the Render dashboard for the production API, set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from the pair, set `VAPID_SUBJECT` to `mailto:<owner-email>`, and set `SCHEDULER_TOKEN` to the second command's output. Keep the private key and scheduler token out of Git, URLs, and logs.
+
+Configure cron-job.org to send `POST https://loomora-api-sg.onrender.com/api/v1/internal/run-scheduler` every minute with the `X-Scheduler-Token` header set to the scheduler token. Expect an empty HTTP 204 response. Protect access to the job settings and avoid logging the request headers.
+
+GitHub Actions is an alternative when a longer interval is acceptable. Store the token as an Actions secret named `SCHEDULER_TOKEN` and create a workflow on the default branch of a repository that hosts the scheduler. GitHub's shortest scheduled interval is five minutes and runs may be delayed. Use cron-job.org for the one-minute cadence. [GitHub Actions schedule reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
+
+```yaml
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SCHEDULER_TOKEN: ${{ secrets.SCHEDULER_TOKEN }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 --request POST \
+            --header "X-Scheduler-Token: ${SCHEDULER_TOKEN}" \
+            https://loomora-api-sg.onrender.com/api/v1/internal/run-scheduler
+```
+
+Test on the paired frontend using a signed-in test account. Enable notifications, set a reminder a few minutes ahead, and close the app. Check the notification and Today link, then verify snooze sends again and signing out stops subsequent reminders on that device. A reminder is claimed before contacting providers, so a provider outage or worker interruption can skip a push. The in-app reminder stays available.
+
 ## Good to know
 
 ### Production container logs

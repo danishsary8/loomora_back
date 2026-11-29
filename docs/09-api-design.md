@@ -34,6 +34,13 @@ Google-only accounts with no password receive `422` on `DELETE /me`. The planner
 | DELETE | /todos/{id}/done | clear done_at |
 | DELETE | /todos/{id} | delete |
 
+## Browser push reminders
+
+- `GET /push/public-key` returns `{data: {key}}` for a signed-in browser to subscribe with VAPID.
+- `POST /push/subscriptions` accepts `endpoint`, `keys.p256dh`, `keys.auth` and `content_encoding`. A successful registration returns 204. The endpoint is unique and can be refreshed by its owner. An endpoint owned by another account or a full device list returns 409.
+- `DELETE /push/subscriptions` accepts `{endpoint}` and returns 204 after removing it from the signed-in account.
+- `POST /internal/run-scheduler` uses `X-Scheduler-Token` and dispatches due reminders. Device revocation and account deletion remove associated subscriptions. In-app reminders continue to use their existing endpoints.
+
 ## Schedule
 | Method | Path | Purpose |
 |---|---|---|

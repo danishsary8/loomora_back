@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $next_todo_id
  * @property Carbon|null $remind_at
  * @property Carbon|null $remind_dismissed_at
+ * @property Carbon|null $reminder_pushed_at
  * @property Carbon|null $due_date
  * @property Carbon|null $done_at
  * @property Carbon|null $created_at
@@ -91,17 +92,34 @@ class Todo extends Model
             'done_at' => 'datetime',
             'remind_at' => 'datetime',
             'remind_dismissed_at' => 'datetime',
+            'reminder_pushed_at' => 'datetime',
         ];
     }
 
-    /** A new or changed reminder time brings a dismissed reminder back. */
+    /** A changed reminder time re-arms in-app and push delivery. */
     protected static function booted(): void
     {
         static::saving(function (Todo $todo) {
-            if ($todo->isDirty('remind_at') && ! $todo->isDirty('remind_dismissed_at')) {
-                $todo->remind_dismissed_at = null;
+            if ($todo->isDirty('remind_at')) {
+                $todo->reminder_pushed_at = null;
+                if (! $todo->isDirty('remind_dismissed_at')) {
+                    $todo->remind_dismissed_at = null;
+                }
             }
         });
+    }
+
+    /** @return array<string, mixed> */
+    protected function getDirtyForUpdate(): array
+    {
+        $changes = parent::getDirtyForUpdate();
+        if (array_key_exists('remind_at', $changes)) {
+            // The scheduler can claim the old reminder after this instance was loaded.
+            $changes['reminder_pushed_at'] = null;
+            $changes['remind_dismissed_at'] = $this->getAttributes()['remind_dismissed_at'] ?? null;
+        }
+
+        return $changes;
     }
 
     /**
@@ -255,12 +273,18 @@ class Todo extends Model
      */
     public function scopeDueReminders(Builder $query): void
     {
-        $query->whereNull('done_at')
-            ->whereNull('remind_dismissed_at')
-            ->where('remind_at', '<=', now())
+        $query->eligibleReminders()
             ->orderBy('remind_at')
             ->orderBy('id')
             ->limit(self::MAX_DUE_REMINDERS);
+    }
+
+    /** @param Builder<Todo> $query */
+    public function scopeEligibleReminders(Builder $query): void
+    {
+        $query->whereNull('done_at')
+            ->whereNull('remind_dismissed_at')
+            ->where('remind_at', '<=', now());
     }
 
     /**

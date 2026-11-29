@@ -12,6 +12,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.31",
         "laravel/tinker": "^2.10.1",
+        "minishlink/web-push": "11.0.0",
         "symfony/brevo-mailer": "^7.4",
         "symfony/http-client": "^7.4"
     },

@@ -13,7 +13,9 @@ use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\ReminderController;
+use App\Http\Controllers\Api\V1\ReminderSchedulerController;
 use App\Http\Controllers\Api\V1\ScheduleCheckinController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleExceptionController;
@@ -27,6 +29,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('health', HealthController::class)->name('health');
+    Route::post('internal/run-scheduler', ReminderSchedulerController::class)
+        ->middleware('throttle:scheduler')->name('internal.reminder-scheduler');
 
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:feedback')->name('feedback.store');
 
@@ -92,6 +96,10 @@ Route::prefix('v1')->group(function () {
         Route::get('reminders/due', [ReminderController::class, 'due'])->name('reminders.due');
         Route::post('todos/{todo}/reminder/dismiss', [ReminderController::class, 'dismiss'])->name('reminders.dismiss');
         Route::post('todos/{todo}/reminder/snooze', [ReminderController::class, 'snooze'])->name('reminders.snooze');
+
+        Route::get('push/public-key', [PushSubscriptionController::class, 'publicKey'])->name('push.public-key');
+        Route::post('push/subscriptions', [PushSubscriptionController::class, 'store'])->name('push.subscriptions.store');
+        Route::delete('push/subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.subscriptions.destroy');
 
         Route::get('schedule/items', [ScheduleItemController::class, 'index'])->name('schedule.items.index');
         Route::post('schedule/items', [ScheduleItemController::class, 'store'])->name('schedule.items.store');

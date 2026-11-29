@@ -46,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('feedback', fn (Request $request) => Limit::perHour(10)->by($request->user()?->id ?: $request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('scheduler', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
 
         // Per user first, then the whole app, which stays under the provider's free daily quota.
         RateLimiter::for('assistant', fn (Request $request) => [

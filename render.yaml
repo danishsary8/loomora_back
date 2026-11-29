@@ -31,3 +31,11 @@ services:
         sync: false
       - key: FEEDBACK_TO_EMAIL
         sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: SCHEDULER_TOKEN
+        sync: false
