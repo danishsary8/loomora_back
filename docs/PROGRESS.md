@@ -15,6 +15,7 @@ Claude Code appends one entry at the end of every session or task. Newest entrie
 
 ## Open questions
 
+- **Q-AI-1 (2026-11-28, B-058 / DEC-005), answered by the owner the same day:** Google Gemini API, free tier. Model `gemini-3.5-flash-lite` (about 500 free requests per day per project; `gemini-3.8-flash` gives only about 20). The owner creates the key in Google AI Studio and adds it on Render; it is never committed or pasted in chat. Unblocks B-059 and UX-035.
 - **R4 streak history:** The feature list marks historical streaks Must, while B-047 directs the client to GET /streak, which returns current and longest values. Confirm whether the Insights client should derive the visible range from summary days, including the treatment of streaks that began earlier, or whether a history API is required.
 
 _Questions that need the planner or Danish. Includes any place where code and docs disagree._
@@ -877,3 +878,24 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Why:** The owner asked for clean, live API docs.
 - **What changed:** `GET /docs` renders `docs/openapi.yaml` with Scalar 1.78.0 (pinned on jsDelivr, SRI hash, Loomora colours, light only, no developer toolbar or AI agent); `GET /docs/openapi.yaml` serves the contract. `SecurityHeaders` sends a CSP scoped to the docs page (pinned Scalar path, inline styles, same-origin requests); every other response keeps `default-src 'none'`. `.dockerignore` now lets `docs/openapi.yaml` into the image. The spec lists the production server (`https://loomora-api.onrender.com/api/v1`) first.
 - **How it was verified:** `php -l` on changed files; the spec parses (OpenAPI 3.1.0, 41 paths, 56 operations). The page was rendered in Chromium at 1440 and 375 px under the exact CSP, with the npm 1.78.0 bundle: no console errors, no CSP violations. Pest (`tests/Feature/ApiDocsTest.php`), Pint and PHPStan run in CI (the sandbox cannot install Composer packages). Redocly was not run (not pinned in the repo, and an unpinned `npx` fetch was not allowed).
+
+### 2026-11-28: B-058 Ask Loomora AI chat design and help guide
+- **Branch / PR:** `claude/trusting-wright-6llqvj` (docs only, for owner review).
+- **What changed:** New `docs/B-058-ai-assistant-design.md` (suggest-and-confirm chat for signed-in users, stateless `POST /assistant/messages`, context and privacy rules, actions reusing `TodoInput` / `ScheduleItemInput`, limits, provider interface, screens, tests, tasks) and `docs/B-058-assistant-help-guide.md` (support knowledge with the exact UI labels from the frontend `en.json`, a "Not available yet" list, feedback hand-off rules and 20 sample questions). `docs/openapi.yaml`: tag `Assistant`, path `/assistant/messages` (marked planned), schemas `AssistantMessage`, `AssistantReply`, `AssistantAction`. Feature list section, DECISIONS I10, tasks B-058 (review) and B-059 (blocked on Q-AI-1).
+- **How it was verified:** `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, 4 warnings, the same 4 as before this change (localhost server, `/health` 4xx, two Google redirects 2xx). Help-guide labels checked against `Loomora_front/src/i18n/en.json`.
+- **Problems:** none.
+- **Questions:** Q-AI-1 (provider) in Open questions.
+
+### 2026-11-28: B-059 Ask Loomora endpoint
+- **Branch / PR:** `claude/trusting-wright-6llqvj` (the session's only push branch, so it follows B-058 on the same branch).
+- **Plan:**
+  1. Config and empty `.env.example` values; the help guide moves to `resources/assistant/` (shipped in the Docker image, unlike `docs/`) next to new `instructions.md`.
+  2. `AssistantClient` interface with `GeminiClient` (`generateContent`, `x-goog-api-key`, 20 s timeout, one retry on 5xx, no retry on 429, no message text in logs).
+  3. `AssistantContext` (own to-dos, 7-day schedule, intention, streak, 7-day totals; no email or notes) and `AssistantActions` (function declarations, and each suggestion checked by running `StoreTodoRequest` / `StoreScheduleItemRequest` as if the app had sent it).
+  4. `AssistantMessageRequest`, `AssistantController`, route under `auth:sanctum` with limiter `assistant` (6/min and 30/day per user, 400/day app-wide).
+  5. Pest tests with a faked Gemini.
+- **What changed:** `config/assistant.php`, `.env.example` (`ASSISTANT_API_KEY`, `ASSISTANT_MODEL`), `resources/assistant/{instructions.md,help-guide.en.md}`, `app/Services/Assistant/*`, `app/Http/Requests/Assistant/AssistantMessageRequest.php`, `app/Http/Controllers/Api/V1/AssistantController.php`, `lang/en/assistant.php`, `routes/api.php`, `app/Providers/AppServiceProvider.php` (binding and limiter), `tests/Feature/AssistantTest.php`. `openapi.yaml`: no longer marked planned; limits stated; `create_todo` has no `notes` and `create_schedule_item` lists only the fields returned. `ASSISTANT_PROVIDER` was dropped from the design: there is one provider, and the interface keeps a second one cheap.
+- **How it was verified:** `php -l` on every new and changed PHP file: no errors. `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, the same 4 older warnings. Pest, Pint and PHPStan were **not** run here: `composer install` fails because package downloads from GitHub are refused in this sandbox (HTTP 403), so they must run in CI.
+- **Problems:** Gemini function calling on `gemini-3.5-flash-lite` is assumed from the API docs and must be confirmed with the real key (send "Add Gym tomorrow at 6pm" and check a `create_todo` action comes back).
+- **Questions:** none.
+- **Follow-up (2026-11-29):** CI first failed on Pint (an extra blank line in `AssistantTest.php`); fixed, and the `test` and `docker` jobs then passed. The help guide gained an "Ask Loomora (this assistant)" section describing the frontend chat (UX-034) and what is sent to Gemini.

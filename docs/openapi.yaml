@@ -49,6 +49,8 @@ tags:
     description: Standalone and schedule-block notes.
   - name: Focus
     description: Finished Focus sessions (countdown with breaks, or stopwatch with laps).
+  - name: Assistant
+    description: Ask Loomora, the AI chat for signed-in users.
 security:
   - bearerAuth: []
 
@@ -2246,6 +2248,73 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /assistant/messages:
+    post:
+      tags: [Assistant]
+      operationId: sendAssistantMessage
+      summary: Ask Loomora (AI assistant)
+      description: |
+        Design: `docs/B-058-ai-assistant-design.md` (backend repo). Uses the Gemini API.
+        Sends the conversation so far and returns the assistant's reply plus 0 to 3 suggested actions.
+        The server stores no chat history; the app keeps the conversation and sends the last turns each time.
+        Context sent to the AI provider is built from the signed-in user's own to-dos, schedule, intention,
+        streak and last 7 days of stats (no email, no notes text). Suggested actions are not saved: the app
+        saves one only when the user taps Add, through the existing endpoints. Every action is validated with
+        the same rules as those endpoints before it is returned, and invalid ones are dropped.
+        Limited to 6 messages per minute and 30 per day per user, and 400 per day for the whole app
+        (under the provider's free quota).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messages]
+              properties:
+                messages:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  description: Oldest first, alternating roles, first and last from `user`.
+                  items:
+                    $ref: '#/components/schemas/AssistantMessage'
+            example:
+              messages:
+                - role: user
+                  content: Break "Finish report" into steps
+      responses:
+        '200':
+          description: The assistant's reply.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AssistantReply'
+              example:
+                data:
+                  reply: Here are four steps for “Finish report”. Tap Add to save them as subtasks.
+                  actions:
+                    - type: add_subtasks
+                      parent_id: 9b1c2d3e-4f50-4a61-8b72-0c93d4e5f607
+                      titles: [Outline, Draft, Add charts, Proofread]
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: The assistant is not configured, or the AI provider failed or timed out. Try again later.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: The assistant is not available right now.
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2304,6 +2373,89 @@ components:
         format: uuid
 
   schemas:
+    AssistantMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    AssistantReply:
+      type: object
+      required: [reply, actions]
+      properties:
+        reply:
+          type: string
+          description: Plain text, in the user's app language.
+        actions:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AssistantAction'
+
+    AssistantAction:
+      description: A suggestion the user can add with one tap. Nothing is saved until then.
+      oneOf:
+        - type: object
+          title: create_todo
+          description: Saved with `POST /todos`.
+          required: [type, todo]
+          properties:
+            type: { type: string, const: create_todo }
+            todo:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                category: { $ref: '#/components/schemas/Category' }
+                due_date: { type: [string, 'null'], format: date }
+                priority: { $ref: '#/components/schemas/Priority' }
+                repeat_rule:
+                  oneOf:
+                    - $ref: '#/components/schemas/RepeatRule'
+                    - type: 'null'
+        - type: object
+          title: add_subtasks
+          description: Saved with one `POST /todos` per title, each with `parent_id`.
+          required: [type, parent_id, titles]
+          properties:
+            type: { type: string, const: add_subtasks }
+            parent_id:
+              type: string
+              format: uuid
+              description: One of the user's top-level to-dos.
+            titles:
+              type: array
+              minItems: 1
+              maxItems: 8
+              items: { type: string, minLength: 1, maxLength: 200 }
+        - type: object
+          title: create_schedule_item
+          description: Saved with `POST /schedule/items`.
+          required: [type, item]
+          properties:
+            type: { type: string, const: create_schedule_item }
+            item:
+              type: object
+              required: [title, start_time, end_time, days]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                category: { $ref: '#/components/schemas/Category' }
+                start_time: { $ref: '#/components/schemas/Time' }
+                end_time: { $ref: '#/components/schemas/Time' }
+                days: { $ref: '#/components/schemas/Weekdays' }
+        - type: object
+          title: open_feedback
+          description: The app opens the Send feedback sheet. Used when the assistant cannot help.
+          required: [type]
+          properties:
+            type: { type: string, const: open_feedback }
+
     StatsMetrics:
       type: object
       required: [focus_ms, break_ms, sessions, todos_done, todos_due, planned_block_minutes, blocks_checked, focus_ms_linked, focus_ms_unplanned]

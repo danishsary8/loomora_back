@@ -56,3 +56,6 @@ Multiple themes (one neo-brutalism identity), teams/sharing, native mobile apps.
 
 ## Added 2026-11-19 (from the Daycraft analysis, docs/research/)
 See the same section in the frontend repo's `docs/02-feature-list.md`. Backend work: subtasks, priority, notes, repeats, reminders, soft delete, time format and week start, daily intention, `has_password` (B-019 to B-025); sessions, stats, notes API and presets follow in R3 and R4.
+
+## Added 2026-11-28 (owner request: AI chat)
+Ask Loomora, an AI chat for signed-in users (Should, current v2): see the same section in the frontend repo's `docs/02-feature-list.md`. Backend work: `POST /assistant/messages` (B-059), designed in `docs/B-058-ai-assistant-design.md` with its help guide `docs/B-058-assistant-help-guide.md`.
