@@ -73,6 +73,13 @@ Loomora helps you plan your day, focus on it, and see how it really went. It has
 - **Sign out.**
 - **Delete my account:** removes your account, to-dos and schedule for good. It cannot be undone. Google accounts confirm with "Verify with Google" first.
 
+## Ask Loomora (this assistant)
+- Open it with the sparkle button next to the streak on Today, or "Ask Loomora" in Profile → Help.
+- It is for signed-in users and needs a connection. The chat is not saved: closing it clears it.
+- Suggestions show as cards. Nothing changes until you tap "Add"; "Dismiss" hides a card.
+- There is a limit on how many messages you can send each day. If you reach it, try again later.
+- Messages and a short summary of your plan are sent to Google's Gemini API. Your email and your notes are never sent. The Privacy page has the details.
+
 ## Offline
 - Once loaded or installed, Loomora works offline for viewing your plan. Some things need a connection (for example Focus history and this assistant), and the app says so.
 - If the app says the service is down, wait a moment and try again.

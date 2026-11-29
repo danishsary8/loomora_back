@@ -898,3 +898,4 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** `php -l` on every new and changed PHP file: no errors. `npx @redocly/cli@1.34.5 lint docs/openapi.yaml`: valid, the same 4 older warnings. Pest, Pint and PHPStan were **not** run here: `composer install` fails because package downloads from GitHub are refused in this sandbox (HTTP 403), so they must run in CI.
 - **Problems:** Gemini function calling on `gemini-3.5-flash-lite` is assumed from the API docs and must be confirmed with the real key (send "Add Gym tomorrow at 6pm" and check a `create_todo` action comes back).
 - **Questions:** none.
+- **Follow-up (2026-11-29):** CI first failed on Pint (an extra blank line in `AssistantTest.php`); fixed, and the `test` and `docker` jobs then passed. The help guide gained an "Ask Loomora (this assistant)" section describing the frontend chat (UX-034) and what is sent to Gemini.
