@@ -28,7 +28,7 @@ Priority: **Must** = needed for that release to ship. **Should** = planned in th
 | Repeating to-dos (daily, weekly, custom days) | Must |
 | In-app reminders | Must |
 | Priority and notes on a to-do | Should |
-| Push notifications | Later |
+| Push notifications for signed-in to-do reminders | Should (current v2) |
 
 ## R3 Focus
 | Feature | Priority |
@@ -49,7 +49,7 @@ Priority: **Must** = needed for that release to ship. **Should** = planned in th
 | Plan vs Reality | Should |
 
 ## After R4
-Khmer language, accessibility and performance polish, push notifications, quick-add by typing ("Gym 6pm Mon-Fri"), shareable stamp card, data export.
+Khmer language, accessibility and performance polish, Focus timer end push notifications, quick-add by typing ("Gym 6pm Mon-Fri"), shareable stamp card, data export.
 
 ## Out of scope
 Multiple themes (one neo-brutalism identity), teams/sharing, native mobile apps.
