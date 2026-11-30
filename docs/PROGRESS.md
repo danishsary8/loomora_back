@@ -934,3 +934,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 
 - **What changed:** `.github/workflows/reminder-scheduler.yml` POSTs `/api/v1/internal/run-scheduler` with `X-Scheduler-Token` every 5 minutes (and on demand), so push reminders are sent without an outside cron service. Needs the `SCHEDULER_TOKEN` repository secret (same value as on Render, 32+ characters); `LOOMORA_API_URL` variable is optional. Reminders can be up to about 5–10 minutes late because GitHub may delay scheduled runs.
 - **How it was verified:** YAML reviewed; the first manual run (Actions → Reminder scheduler → Run workflow) shows the API's status.
+
+### 2026-11-30 chore: pause the 5-minute reminder schedule; Cloud Run guide
+
+- **Why:** the 5-minute schedule kept `loomora-api-sg` awake all month; with the owner's other free services the Render workspace ran out of its 750 free hours and every free service was suspended. The owner wants every service kept, at no cost.
+- **What changed:** `reminder-scheduler.yml` runs only on demand. New `docs/DEPLOY-cloud-run.md`: move the API to Cloud Run (scales to zero, request-based billing) with a Cloud Scheduler job every minute, then point the frontend at it.
+- **Open:** the owner creates the Google Cloud project and service; then a frontend PR switches `VITE_API_URL` and the CSP.
