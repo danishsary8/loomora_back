@@ -1,0 +1,38 @@
+name: Reminder scheduler
+
+# Asks the API to send due to-do reminders as push notifications (B-061).
+# GitHub runs scheduled workflows on the default branch, at most every 5 minutes, sometimes late.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: reminder-scheduler
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the scheduler
+        env:
+          API_URL: ${{ vars.LOOMORA_API_URL || 'https://loomora-api-sg.onrender.com' }}
+          SCHEDULER_TOKEN: ${{ secrets.SCHEDULER_TOKEN }}
+        run: |
+          if [ -z "$SCHEDULER_TOKEN" ]; then
+            echo "::error::Add the SCHEDULER_TOKEN repository secret (same value as on Render)."
+            exit 1
+          fi
+          # A sleeping Render service can take a minute to wake, so allow for it.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 --retry 2 --retry-delay 10 \
+            -X POST -H "X-Scheduler-Token: $SCHEDULER_TOKEN" -H 'Accept: application/json' \
+            "$API_URL/api/v1/internal/run-scheduler")
+          echo "Scheduler answered $status"
+          if [ "$status" != "204" ]; then
+            echo "::error::Expected 204. 401 means the token does not match Render; 503 means push is unavailable."
+            exit 1
+          fi
