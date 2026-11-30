@@ -923,3 +923,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 
 - **What changed:** when the VAPID setup is rejected, `WebPushSender` logs the library's reason (for example a wrong key length or subject format) with the key lengths and the subject's scheme, never a key. `GET /push/public-key` logs which `VAPID_*` variables are missing. Asked by the owner: the app said "push keys are missing" on Render after the keys were added.
 - **How it was verified:** `php -l`; Pest, Pint and PHPStan run in CI (`composer install` is blocked in this sandbox).
+
+### 2026-11-30 fix: GMP extension in the Docker image for Web Push
+
+- **Problem:** on Render, `GET /push/public-key` returned 503 with valid VAPID keys. The new log showed the push library warning "install the GMP or BCMath extension"; Laravel turns that warning into an exception, so `WebPushSender::available()` failed.
+- **What changed:** `Dockerfile` installs `libgmp-dev` and the `gmp` PHP extension.
+- **How it was verified:** CI `docker` job builds the image; the owner checks the toggle on Render after deploy.
