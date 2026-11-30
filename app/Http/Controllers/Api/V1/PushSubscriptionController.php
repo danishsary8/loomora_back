@@ -24,7 +24,12 @@ class PushSubscriptionController extends Controller
     public function publicKey(Request $request, WebPushSender $sender): JsonResponse
     {
         $this->bearerId($request->user());
-        abort_unless($sender->available(), 503, __('push.unavailable'));
+        if (! $sender->available()) {
+            if ($missing = $sender->missingVariables()) {
+                Log::warning('Web Push is off: environment variables are missing.', ['missing' => $missing]);
+            }
+            abort(503, __('push.unavailable'));
+        }
 
         return response()->json(['data' => ['key' => config('push.public_key')]]);
     }

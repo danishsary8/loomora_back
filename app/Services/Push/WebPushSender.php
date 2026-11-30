@@ -23,6 +23,20 @@ class WebPushSender
         return filled(config('push.public_key')) && filled(config('push.private_key')) && filled(config('push.subject'));
     }
 
+    /**
+     * Names of the VAPID variables that are not set.
+     *
+     * @return list<string>
+     */
+    public function missingVariables(): array
+    {
+        return array_keys(array_filter([
+            'VAPID_PUBLIC_KEY' => blank(config('push.public_key')),
+            'VAPID_PRIVATE_KEY' => blank(config('push.private_key')),
+            'VAPID_SUBJECT' => blank(config('push.subject')),
+        ]));
+    }
+
     public function available(): bool
     {
         if (! $this->configured()) {
@@ -43,8 +57,14 @@ class WebPushSender
                 $factory,
             );
             $this->client->setReuseVAPIDHeaders(true);
-        } catch (Throwable) {
-            Log::warning('Web Push could not initialize its VAPID configuration.');
+        } catch (Throwable $error) {
+            // The library's message names the problem (key length, subject format) and never contains a key.
+            Log::warning('Web Push could not initialize its VAPID configuration.', [
+                'reason' => $error->getMessage(),
+                'public_key_length' => strlen((string) config('push.public_key')),
+                'private_key_length' => strlen((string) config('push.private_key')),
+                'subject_scheme' => strtok((string) config('push.subject'), ':'),
+            ]);
 
             return false;
         }
