@@ -10,8 +10,8 @@ RUN rm -f bootstrap/cache/*.php \
 FROM php:8.3-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql opcache \
+    && apt-get install -y --no-install-recommends libpq-dev libgmp-dev \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql opcache gmp \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
