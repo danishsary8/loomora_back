@@ -918,3 +918,8 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What changed:** Added bearer-bound device subscriptions, VAPID-encrypted reminder delivery, and a rate-limited scheduler route. Push checks session and reminder eligibility before sending to each device. Snoozing re-arms a reminder, and revoking a token removes that device. Password resets and account deletion revoke all device registrations.
 - **Verification:** The focused SQLite suite passed 45 tests and 222 assertions, including snooze and sign-out during delivery, stale provider responses, and the encrypted provider request. Redocly validated the API contract with four pre-existing warnings.
 - **Open:** Render VAPID values, the one-minute scheduler, and end-to-end browser delivery are part of the deployment and frontend verification. A provider failure can skip a claimed push. The in-app reminder remains available.
+
+### 2026-11-30 fix: say why Web Push is off in the logs
+
+- **What changed:** when the VAPID setup is rejected, `WebPushSender` logs the library's reason (for example a wrong key length or subject format) with the key lengths and the subject's scheme, never a key. `GET /push/public-key` logs which `VAPID_*` variables are missing. Asked by the owner: the app said "push keys are missing" on Render after the keys were added.
+- **How it was verified:** `php -l`; Pest, Pint and PHPStan run in CI (`composer install` is blocked in this sandbox).
