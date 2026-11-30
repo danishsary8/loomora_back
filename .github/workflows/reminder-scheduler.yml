@@ -1,10 +1,10 @@
 name: Reminder scheduler
 
 # Asks the API to send due to-do reminders as push notifications (B-061).
-# GitHub runs scheduled workflows on the default branch, at most every 5 minutes, sometimes late.
+# Manual only: a 5-minute schedule kept the Render service awake around the clock and used up the
+# workspace's free hours (2026-11-30). Cloud Scheduler takes over after the move to Cloud Run
+# (docs/DEPLOY-cloud-run.md).
 on:
-  schedule:
-    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions: {}
