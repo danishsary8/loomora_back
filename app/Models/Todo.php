@@ -312,17 +312,20 @@ class Todo extends Model
         });
     }
 
-    /** Overdue is computed, never stored (docs/08 rule 2). */
+    /**
+     * Overdue is computed, never stored (docs/08 rule 2). Compares calendar dates, since
+     * `due_date` is midnight UTC while `$today` is midnight in the user's time zone.
+     */
     public function isOverdueOn(CarbonInterface $today): bool
     {
         return $this->done_at === null
             && $this->due_date !== null
-            && $this->due_date->lt($today->copy()->startOfDay());
+            && $this->due_date->toDateString() < $today->toDateString();
     }
 
     public function isOldOn(CarbonInterface $today): bool
     {
         return $this->isOverdueOn($today)
-            && $this->due_date->lt($today->copy()->startOfDay()->subDays(self::OLD_AFTER_DAYS));
+            && $this->due_date->toDateString() < $today->copy()->subDays(self::OLD_AFTER_DAYS)->toDateString();
     }
 }
