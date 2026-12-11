@@ -147,6 +147,10 @@ paths:
       tags: [Auth]
       operationId: login
       summary: Sign in with email and password
+      description: |
+        After 5 wrong passwords for one email (from any IP) that email is locked for 15 minutes:
+        every login for it returns 429 with `Retry-After`, even with the right password.
+        A successful login clears the count.
       security: []
       requestBody:
         required: true

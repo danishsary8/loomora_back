@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -107,10 +108,50 @@ describe('login', function () {
 
     it('limits auth attempts to 10 per minute per IP', function () {
         foreach (range(1, 10) as $i) {
-            $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'x'])->assertUnprocessable();
+            $this->postJson('/api/v1/auth/login', ['email' => "nobody{$i}@example.com", 'password' => 'x'])->assertUnprocessable();
         }
 
-        $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'x'])->assertTooManyRequests();
+        $this->postJson('/api/v1/auth/login', ['email' => 'nobody11@example.com', 'password' => 'x'])->assertTooManyRequests();
+    });
+
+    it('locks one email for 15 minutes after 5 wrong passwords, from any IP', function () {
+        User::factory()->create(['email' => 'sokha@example.com', 'password' => 'correct-horse-battery']);
+        foreach (range(1, 5) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+                ->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => 'wrong'])
+                ->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->postJson('/api/v1/auth/login', ['email' => 'Sokha@Example.com', 'password' => 'correct-horse-battery'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertJsonMissingPath('token');
+
+        $this->travel(15)->minutes();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => 'correct-horse-battery'])->assertOk();
+    });
+
+    it('forgets earlier wrong passwords after a successful login', function () {
+        User::factory()->create(['email' => 'sokha@example.com', 'password' => 'correct-horse-battery']);
+        $attempt = fn (string $password) => $this->withServerVariables(['REMOTE_ADDR' => (string) Str::uuid()])
+            ->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => $password]);
+
+        foreach (range(1, 4) as $i) {
+            $attempt('wrong')->assertUnprocessable();
+        }
+        $attempt('correct-horse-battery')->assertOk();
+        foreach (range(1, 4) as $i) {
+            $attempt('wrong')->assertUnprocessable();
+        }
+    });
+
+    it('checks a password hash even for an unknown email, so timing does not reveal accounts', function () {
+        Hash::shouldReceive('check')->once()->andReturnFalse();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'whatever'])
+            ->assertUnprocessable();
     });
 });
 
