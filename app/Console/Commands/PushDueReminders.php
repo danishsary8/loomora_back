@@ -36,6 +36,7 @@ class PushDueReminders extends Command
         $deadline = hrtime(true) + 5_000_000_000;
         $reminders = Todo::dueReminders()
             ->whereNull('reminder_pushed_at')
+            ->where('remind_at', '>=', now()->subMinutes(Todo::PUSH_WITHIN_MINUTES))
             ->whereHas('user.pushSubscriptions', fn (Builder $devices) => $devices->active())
             ->get();
 
