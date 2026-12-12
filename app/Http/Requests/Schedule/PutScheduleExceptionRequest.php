@@ -5,11 +5,18 @@ namespace App\Http\Requests\Schedule;
 use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class PutScheduleExceptionRequest extends FormRequest
 {
+    /** Ownership first: another user's item is refused before its stored values are validated against. */
+    public function authorize(): bool
+    {
+        return Gate::allows('manage', $this->route('item'));
+    }
+
     /**
      * @return array<string, mixed>
      */

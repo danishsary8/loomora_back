@@ -153,6 +153,13 @@ describe('ownership', function () {
         expect($theirs->fresh()->title)->toBe('Theirs');
     });
 
+    it('refuses another user\'s item before validating, so errors reveal nothing about it', function () {
+        $theirs = ScheduleItem::factory()->create(['start_time' => '08:00', 'end_time' => '09:00', 'days' => [0, 1, 2, 3, 4, 5, 6]]);
+
+        $this->patchJson("/api/v1/schedule/items/{$theirs->id}", ['end_time' => '07:00'])->assertForbidden();
+        $this->putJson("/api/v1/schedule/items/{$theirs->id}/exceptions/2026-10-26", ['type' => 'override', 'end_time' => '07:00'])->assertForbidden();
+    });
+
     it('requires a token', function () {
         $this->app['auth']->forgetGuards();
 

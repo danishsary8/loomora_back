@@ -20,7 +20,6 @@ class ScheduleExceptionController extends Controller
     /** "Only that day": skip or override (docs/08 rule 5). Idempotent; replaces an earlier exception. */
     public function put(PutScheduleExceptionRequest $request, ScheduleItem $item, string $date, ScheduleService $schedule): JsonResponse
     {
-        Gate::authorize('manage', $item);
         $this->assertValidDate($date);
 
         if (! $schedule->matchesRule($item, $date)) {

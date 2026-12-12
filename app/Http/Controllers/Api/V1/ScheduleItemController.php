@@ -42,8 +42,6 @@ class ScheduleItemController extends Controller
     /** "All repeats": edits the definition itself (docs/08 rule 5). */
     public function update(UpdateScheduleItemRequest $request, ScheduleItem $item): ScheduleItemResource
     {
-        Gate::authorize('manage', $item);
-
         $item->update($request->validated());
 
         return new ScheduleItemResource($item->refresh());

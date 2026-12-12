@@ -184,6 +184,14 @@ describe('ownership', function () {
         expect($theirs->title)->toBe('Theirs')->and($theirs->done_at)->toBeNull();
     });
 
+    it('refuses another user\'s to-do before validating, so errors reveal nothing about it', function () {
+        $parent = Todo::factory()->create();
+        $theirs = Todo::factory()->for($parent->user)->create(['parent_id' => $parent->id]);
+
+        $this->patchJson("/api/v1/todos/{$theirs->id}", ['due_date' => '2026-10-24'])->assertForbidden();
+        $this->patchJson("/api/v1/todos/{$theirs->id}", ['title' => ''])->assertForbidden();
+    });
+
     it('requires a token', function () {
         $this->app['auth']->forgetGuards();
         auth()->guard('sanctum')->forgetUser();
