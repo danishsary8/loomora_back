@@ -141,6 +141,19 @@ describe('the reminder of the next to-do', function () {
             ->and($next->remind_at->toDateTimeString())->toBe('2026-10-24 23:00:00');
     });
 
+    it('keeps the local time of day across a daylight saving change', function () {
+        // Friday 2026-10-30, 10:00 in Los Angeles (PDT, UTC-7). Clocks go back on Sunday 2026-11-01.
+        Carbon::setTestNow('2026-10-30 17:00:00');
+        $user = User::factory()->create(['timezone' => 'America/Los_Angeles']);
+        $this->actingAs($user, 'sanctum');
+
+        // Reminder 09:00 PDT = 16:00 UTC; the next Friday's 09:00 PST is 17:00 UTC.
+        $next = checkOffAndGetNext($this, reminded($user, ['type' => 'weekly', 'days' => [4]], '2026-10-30', '2026-10-30 16:00:00'));
+
+        expect($next->due_date->toDateString())->toBe('2026-11-06')
+            ->and($next->remind_at->toDateTimeString())->toBe('2026-11-06 17:00:00');
+    });
+
     it('has no reminder when the checked-off to-do had none', function () {
         $next = checkOffAndGetNext($this, repeating($this->user, ['type' => 'daily']));
 

@@ -54,7 +54,9 @@ class RepeatTodoService
 
         $next = $todo->replicate(['done_at', 'next_todo_id', 'remind_at', 'remind_dismissed_at', 'created_at', 'updated_at']);
         $next->due_date = Carbon::instance($nextDueDate);
-        $next->remind_at = $todo->remind_at?->addDays((int) $dueDate->diffInDays(CarbonImmutable::parse($nextDueDate->toDateString())));
+        // Days are added on the user's clock, so a 09:00 reminder stays 09:00 across a daylight saving change.
+        $days = (int) $dueDate->diffInDays(CarbonImmutable::parse($nextDueDate->toDateString()));
+        $next->remind_at = $todo->remind_at?->copy()->setTimezone($todo->user->timezone)->addDays($days)->utc();
         $next->save();
 
         foreach ($todo->subtasks as $subtask) {
