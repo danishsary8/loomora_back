@@ -11,6 +11,7 @@ use App\Models\ScheduleCheckin;
 use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
 use App\Models\Todo;
+use App\Rules\CalendarDate;
 use App\Support\FocusSessionPayload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
@@ -51,7 +52,7 @@ class ImportRequest extends FormRequest
             'todos.*.id' => ['required', 'uuid', 'distinct'],
             'todos.*.title' => ['required', 'string', 'min:1', 'max:200'],
             'todos.*.category' => ['sometimes', 'string', Rule::in(Todo::CATEGORIES)],
-            'todos.*.due_date' => ['nullable', 'date_format:Y-m-d'],
+            'todos.*.due_date' => ['nullable', new CalendarDate],
             'todos.*.done_at' => ['nullable', 'date'],
             'todos.*.notes' => ['nullable', 'string', 'max:'.Todo::MAX_NOTES_LENGTH],
             'todos.*.priority' => ['sometimes', 'string', Rule::in(Todo::PRIORITIES)],
@@ -70,14 +71,14 @@ class ImportRequest extends FormRequest
             'schedule_items.*.end_time' => ['required', 'date_format:H:i'],
             'schedule_items.*.days' => ['required', 'array', 'min:1', 'max:7'],
             'schedule_items.*.days.*' => ['integer', 'distinct', 'between:0,6'],
-            'schedule_items.*.starts_on' => ['sometimes', 'date_format:Y-m-d'],
-            'schedule_items.*.ends_on' => ['nullable', 'date_format:Y-m-d'],
+            'schedule_items.*.starts_on' => ['sometimes', new CalendarDate],
+            'schedule_items.*.ends_on' => ['nullable', new CalendarDate],
             'schedule_items.*.created_at' => ['nullable', 'date'],
 
             'exceptions' => ['sometimes', 'array', 'max:'.self::MAX_EXCEPTIONS],
             'exceptions.*.id' => ['required', 'uuid', 'distinct'],
             'exceptions.*.schedule_item_id' => ['required', 'uuid'],
-            'exceptions.*.date' => ['required', 'date_format:Y-m-d'],
+            'exceptions.*.date' => ['required', new CalendarDate],
             'exceptions.*.type' => ['required', Rule::in([ScheduleException::SKIP, ScheduleException::OVERRIDE])],
             'exceptions.*.title' => ['nullable', 'string', 'min:1', 'max:200'],
             'exceptions.*.start_time' => ['nullable', 'date_format:H:i'],
@@ -88,13 +89,13 @@ class ImportRequest extends FormRequest
             'focus_sessions.*.id' => ['required', 'uuid', 'distinct:ignore_case'],
 
             'daily_intentions' => ['sometimes', 'array', 'max:'.self::MAX_INTENTIONS],
-            'daily_intentions.*.date' => ['required', 'date_format:Y-m-d'],
+            'daily_intentions.*.date' => ['required', new CalendarDate],
             'daily_intentions.*.text' => ['required', 'string', 'min:1', 'max:'.DailyIntention::MAX_TEXT_LENGTH],
 
             'checkins' => ['sometimes', 'array', 'max:'.self::MAX_CHECKINS],
             'checkins.*.id' => ['required', 'uuid', 'distinct'],
             'checkins.*.schedule_item_id' => ['required', 'uuid'],
-            'checkins.*.date' => ['required', 'date_format:Y-m-d'],
+            'checkins.*.date' => ['required', new CalendarDate],
             'checkins.*.done_at' => ['nullable', 'date'],
         ];
     }

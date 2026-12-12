@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Day;
 
 use App\Models\DailyIntention;
+use App\Rules\CalendarDate;
 use App\Support\LocalDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,7 +18,7 @@ class IntentionDateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['required', new CalendarDate],
         ];
     }
 
