@@ -48,6 +48,24 @@ describe('register', function () {
             ->assertJsonStructure(['message', 'errors' => ['name', 'email', 'password', 'timezone']]);
     });
 
+    // bcrypt reads only the first 72 bytes, so a longer password would match any password
+    // with the same start. Reject it instead of storing something weaker than it looks.
+    it('accepts a password of 72 bytes and rejects a longer one, counted in bytes', function () {
+        $this->postJson('/api/v1/auth/register', registerPayload(['password' => str_repeat('a', 72)]))
+            ->assertCreated();
+
+        $this->postJson('/api/v1/auth/register', registerPayload([
+            'email' => 'long@example.com',
+            'password' => str_repeat('a', 73),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        // 25 Khmer letters are 75 bytes in UTF-8.
+        $this->postJson('/api/v1/auth/register', registerPayload([
+            'email' => 'khmer@example.com',
+            'password' => str_repeat('ក', 25),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+    });
+
     it('ignores server-owned fields sent by the client', function () {
         $this->postJson('/api/v1/auth/register', registerPayload([
             'id' => (string) Str::uuid(),

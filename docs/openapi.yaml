@@ -405,6 +405,7 @@ paths:
                 password:
                   type: string
                   minLength: 8
+                  description: At most 72 bytes in UTF-8 (bcrypt reads no further), so fewer characters for Khmer.
             example:
               token: 5f2b1c...
               email: sokha@example.com
@@ -2849,6 +2850,7 @@ components:
         password:
           type: string
           minLength: 8
+          description: At most 72 bytes in UTF-8 (bcrypt reads no further), so fewer characters for Khmer.
         timezone:
           type: string
           description: IANA time zone name.
