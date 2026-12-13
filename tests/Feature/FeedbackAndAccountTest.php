@@ -33,6 +33,22 @@ describe('feedback', function () {
             && $mail->hasReplyTo($user->email));
     });
 
+    it('limits a signed-in user by account, not by the network they share', function () {
+        $send = function (?string $token) {
+            app('auth')->forgetGuards();
+            $request = $token ? $this->withToken($token) : $this->withoutToken();
+
+            return $request->postJson('/api/v1/feedback', ['message' => 'From the school wifi'])->status();
+        };
+        $first = User::factory()->create()->createToken('app')->plainTextToken;
+        $second = User::factory()->create()->createToken('app')->plainTextToken;
+
+        expect(collect(range(1, 10))->map(fn () => $send($first))->unique()->all())->toBe([201])
+            ->and($send($first))->toBe(429)
+            ->and($send($second))->toBe(201)
+            ->and($send(null))->toBe(201);
+    });
+
     it('accepts feedback from a guest', function () {
         $this->postJson('/api/v1/feedback', ['message' => 'Hello from a guest'])->assertCreated();
 

@@ -43,7 +43,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('verification', fn (Request $request) => Limit::perMinutes(10, 3)->by($request->user()?->id ?: $request->ip()));
 
-        RateLimiter::for('feedback', fn (Request $request) => Limit::perHour(10)->by($request->user()?->id ?: $request->ip()));
+        // Feedback is a public route, so read the token here: a signed-in user gets their own limit
+        // instead of sharing one with everyone on the same network.
+        RateLimiter::for('feedback', fn (Request $request) => Limit::perHour(10)->by($request->user('sanctum')?->id ?: $request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('scheduler', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
