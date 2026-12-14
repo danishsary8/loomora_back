@@ -1595,7 +1595,7 @@ paths:
       tags: [Schedule]
       operationId: checkInScheduleOccurrence
       summary: Mark an occurrence done
-      description: The item must occur on `date` and not be skipped. `201` the first time, `200` if already done.
+      description: The item must occur on `date`, not be skipped, and `date` must be at most one day after the user's local today. `201` the first time, `200` if already done.
       responses:
         '200':
           $ref: '#/components/responses/CheckinResponse'

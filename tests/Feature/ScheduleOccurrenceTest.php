@@ -205,6 +205,17 @@ describe('check-ins', function () {
 
         expect(ScheduleCheckin::count())->toBe(0);
     });
+
+    it('refuses an occurrence more than a day ahead of the user today, so the streak cannot be pre-filled', function () {
+        $item = makeItem($this->user, ['days' => [0, 1, 2, 3, 4, 5, 6]]);
+
+        $this->postJson("/api/v1/schedule/items/{$item->id}/checkins/2026-10-28")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('date');
+        $this->postJson("/api/v1/schedule/items/{$item->id}/checkins/2026-10-27")->assertCreated();
+
+        expect(ScheduleCheckin::pluck('date')->map(fn ($d) => substr((string) $d, 0, 10))->all())->toBe(['2026-10-27']);
+    });
 });
 
 describe('now and next', function () {
