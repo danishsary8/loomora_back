@@ -60,6 +60,12 @@ class Todo extends Model
     /** Snooze lengths offered by a due reminder, in minutes. */
     public const SNOOZE_MINUTES = [5, 10, 30, 60];
 
+    /**
+     * Push only reminders that came due this recently; older ones (missed while the scheduler
+     * was down, or set before the device subscribed) stay in the in-app list only.
+     */
+    public const PUSH_WITHIN_MINUTES = 60;
+
     /** At most this many reminders are returned as due at once. */
     public const MAX_DUE_REMINDERS = 50;
 
