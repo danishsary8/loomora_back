@@ -2,18 +2,19 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\CalendarDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class StatsSummaryRequest extends FormRequest
 {
-    /** @return array<string, list<string>> */
+    /** @return array<string, list<string|CalendarDate>> */
     public function rules(): array
     {
         return [
-            'from' => ['bail', 'required', 'date_format:Y-m-d', 'after:0000-12-31'],
-            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'from' => ['bail', 'required', new CalendarDate],
+            'to' => ['required', new CalendarDate, 'after_or_equal:from'],
         ];
     }
 

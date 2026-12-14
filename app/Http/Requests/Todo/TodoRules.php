@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Todo;
 
 use App\Models\Todo;
+use App\Rules\CalendarDate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -16,7 +17,7 @@ trait TodoRules
     {
         return [
             'category' => ['sometimes', 'required', 'string', Rule::in(Todo::CATEGORIES)],
-            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'due_date' => ['sometimes', 'nullable', new CalendarDate],
             'notes' => ['sometimes', 'nullable', 'string', 'max:'.Todo::MAX_NOTES_LENGTH],
             'priority' => ['sometimes', 'required', 'string', Rule::in(Todo::PRIORITIES)],
             ...self::repeatRuleRules('repeat_rule'),

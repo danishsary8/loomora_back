@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Schedule;
 
+use App\Rules\CalendarDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ScheduleDayRequest extends FormRequest
@@ -11,6 +12,6 @@ class ScheduleDayRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['date' => ['required', 'date_format:Y-m-d']];
+        return ['date' => ['required', new CalendarDate]];
     }
 }
