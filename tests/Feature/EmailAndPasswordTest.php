@@ -208,6 +208,8 @@ describe('password reset', function () {
     it('validates the new password', function () {
         $this->postJson('/api/v1/auth/password/reset', ['token' => 'x', 'email' => 'a@example.com', 'password' => 'short'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');
+        $this->postJson('/api/v1/auth/password/reset', ['token' => 'x', 'email' => 'a@example.com', 'password' => str_repeat('a', 73)])
+            ->assertUnprocessable()->assertJsonValidationErrors('password');
     });
 });
 
