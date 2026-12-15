@@ -946,3 +946,10 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What changed:** `RepeatTodoService::createNext()` moves `remind_at` by the due-date distance in whole days in the user's time zone, so "remind me at 09:00" stays 09:00 local after a daylight-saving change (it was a fixed UTC distance, so it moved by an hour). DECISIONS I7 and the check-off text in `docs/openapi.yaml` updated.
 - **Decision:** the owner approved this on 2026-12-12; it replaces the Q22 answer (keep the UTC distance). The frontend guest repeat does the same on its matching branch.
 - **How it was verified:** new `RepeatTodoTest` case (Los Angeles, due 2026-10-30, weekly, reminder 16:00Z gives 2026-11-06 17:00Z) failed before the fix and passes; Pest 766 passed; Pint, PHPStan and the OpenAPI lint pass.
+
+### 2026-12-15 feat: daily trackers and habits API (B-062)
+
+- **What changed:** new `day_logs` table with `GET`/`PUT /days/{date}/log` (water glasses 0–20, mood heavy to bright, energy 1–5); new `habits` and `habit_checks` tables with `GET /habits?date=`, `PUT /habits` (ordered list, max 10) and `PUT`/`DELETE /habits/{id}/checks/{date}`. OpenAPI, data model, feature list and B-062 updated.
+- **Decision:** owner request from a life-dashboard reference; skin routine left out by the owner. Groceries, money and month calendar not included.
+- **Open:** guest-to-account import does not carry trackers yet.
+- **How it was verified:** new `DayLogTest` (15) and `HabitTest` (11) failed before the code and pass; Pest 820 passed; Pint, PHPStan and the OpenAPI lint pass.

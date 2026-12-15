@@ -12,6 +12,12 @@ R2 adds: notes (max 2000, nullable), priority (low | normal | high, default norm
 
 **daily_intentions**: id, user_id, local_date (date), position (0 to 4), text (max 200), created_at, updated_at. Unique (user_id, local_date, position): up to 5 per day, in order (B-060).
 
+**day_logs**: id, user_id, local_date (date), water_glasses (0 to 20, default 0), mood (heavy | low | okay | good | bright, nullable), energy (1 to 5, nullable), created_at, updated_at. Unique (user_id, local_date). A day with nothing logged has no row (B-062).
+
+**habits**: id (client UUID), user_id, title (max 120), position (0 to 9), created_at, updated_at. Up to 10 per user; deleting a habit cascades to its checks (B-062).
+
+**habit_checks**: id, habit_id, local_date (date), created_at, updated_at. Unique (habit_id, local_date): one row per day the habit was done.
+
 **focus_sessions**: id, user_id, mode (countdown | stopwatch), end_reason (completed | ended_early), started_at and ended_at (UTC, millisecond precision, ended_at on or after started_at), local_date (date), planned_focus_ms (nullable), focus_ms (greater than 0), break_ms and paused_ms (0 or more), todo_id and schedule_item_id (both nullable, at most one set, each set to null when that item is removed), label (max 200, nullable), segments (jsonb), laps (jsonb, nullable), payload_hash, created_at, updated_at, deleted_at (UTC, millisecond precision, soft delete).
 
 **notes**: id, user_id, schedule_item_id (nullable, set to null when the schedule item is deleted), local_date (date, nullable; an occurrence of that block, returned only while schedule_item_id is set), title (max 120, nullable), body (max 10000, nullable), revision (integer, at least 1, default 1, set only by the server; B-053), pinned (boolean, default false; B-056), color (nullable, one of the six categories; B-056), tags (JSON list, nullable, up to 5 lowercase tags of 1 to 24 characters; B-056), created_at, updated_at, deleted_at (soft delete). A note needs a title or a body.
