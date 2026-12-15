@@ -964,3 +964,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 
 - **What changed:** B-057, B-059, B-060, B-062 and B-063 moved from `review` to `done`. Their open boxes were CI and lint checks, now proven: CI on `v2-rebuild` head `f2da895` is green (Pint, PHPStan, Pest on PostgreSQL, Docker); Pest on SQLite locally: 788 passed, 45 skipped (PostgreSQL-only concurrency and migration tests); `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` valid (4 known warnings).
 - **Still in review:** B-061 (Web Push). Done needs the owner to configure VAPID and the scheduler on Render, then a live delivery check.
+
+### 2026-12-15 docs: README "How the API works" and a published API reference
+
+- **What changed:** the README states the v2 status, explains the five rules every endpoint follows (auth, response shape, local days, safe guest import, rate limits), maps the endpoint areas, and lists every setting in `.env.example`. A new `API docs` workflow builds `docs/openapi.yaml` into a Redocly page on GitHub Pages; CI gains a `contract` job that lints the contract on every pull request (the repo rules required it, CI did not run it).
+- **How it was verified:** both workflow files parse as YAML; `redocly build-docs` builds the page locally and it renders in Chromium (14 groups). `redocly@1.34.5 lint` valid. Every `.env.example` key appears in the README.
+- **Owner step:** Settings → Pages → Source: GitHub Actions, once. Until then the API docs workflow cannot deploy and the README link shows 404.
