@@ -39,7 +39,7 @@ Five rules hold across every endpoint:
 | Days | Daily intentions, trackers (water, mood, energy) |
 | Habits | A daily habit list and its per-day ticks |
 | Notes, Focus | Notes with blocks and tags; Focus timer sessions |
-| Analytics, Streak | Stats for a date range, the current streak |
+| Analytics, Streak | Stats for a date range, tracker history, the current streak |
 | Import, Assistant | Guest-to-account import; the Ask Loomora planner |
 
 Full request and response details for all of them are in the [API reference](https://danishsary8.github.io/loomora_back/).

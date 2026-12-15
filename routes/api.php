@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\StatsSummaryController;
 use App\Http\Controllers\Api\V1\StreakController;
 use App\Http\Controllers\Api\V1\TodoController;
 use App\Http\Controllers\Api\V1\TodoRestoreController;
+use App\Http\Controllers\Api\V1\TrackerStatsController;
 use App\Http\Middleware\RequireGoogleDeletionContext;
 use Illuminate\Support\Facades\Route;
 
@@ -79,6 +80,7 @@ Route::prefix('v1')->group(function () {
         Route::post('assistant/messages', AssistantController::class)->middleware('throttle:assistant')->name('assistant.messages');
 
         Route::get('stats/summary', StatsSummaryController::class)->name('stats.summary');
+        Route::get('stats/trackers', TrackerStatsController::class)->name('stats.trackers');
         Route::get('streak', [StreakController::class, 'show'])->name('streak');
 
         Route::get('todos', [TodoController::class, 'index'])->name('todos.index');
