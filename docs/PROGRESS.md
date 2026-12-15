@@ -959,3 +959,8 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What changed:** `POST /import` takes `day_logs`, `habits` and `habit_checks`. Rows the account already has are skipped, never overwritten. New habits go after the account's own. The counts come back only for lists that were sent, so older clients see the same reply as before.
 - **How it was verified:** the 14 new tests failed before the code (13 red, one "nothing sent" case already passing) and pass after; Pint, PHPStan, Pest 833 passed; Redocly valid (same 4 warnings as `v2-rebuild`).
 - **Problems / Questions:** none.
+
+### 2026-12-15 docs: close merged review tasks
+
+- **What changed:** B-057, B-059, B-060, B-062 and B-063 moved from `review` to `done`. Their open boxes were CI and lint checks, now proven: CI on `v2-rebuild` head `f2da895` is green (Pint, PHPStan, Pest on PostgreSQL, Docker); Pest on SQLite locally: 788 passed, 45 skipped (PostgreSQL-only concurrency and migration tests); `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` valid (4 known warnings).
+- **Still in review:** B-061 (Web Push). Done needs the owner to configure VAPID and the scheduler on Render, then a live delivery check.

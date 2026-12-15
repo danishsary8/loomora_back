@@ -614,12 +614,12 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-057: One Google button signs in or creates the account
 
-- **Status:** review
+- **Status:** done
 - **Owner:** claude
 - **Scope:** Owner request (2026-11-26): "Continue with Google" must work from both Sign in and Sign up. The callback no longer branches on `intent`: an existing account (Google subject first, then verified email) signs in and links its Google id; a new verified address gets an account. A concurrent signup that wins the insert race returns the retryable `google_failed`. `account_not_found` and `account_already_exists` are no longer returned; the frontend keeps handling them for older servers.
 - **Done when:**
   - [x] `GoogleAuthTest` and `CredentialConcurrencyTest` updated to the new outcomes; `openapi.yaml` callback description updated.
-  - [ ] CI: Pest (SQLite and PostgreSQL), Pint, PHPStan pass.
+  - [x] CI: Pest (SQLite and PostgreSQL), Pint, PHPStan pass.
 - **Files:** `app/Http/Controllers/Api/V1/GoogleAuthController.php`, `tests/Feature/GoogleAuthTest.php`, `tests/Feature/CredentialConcurrencyTest.php`, `docs/openapi.yaml`, `docs/TASKS.md`, `docs/PROGRESS.md`
 
 ### B-058: Ask Loomora AI chat design and help guide
@@ -636,7 +636,7 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-059: Ask Loomora endpoint
 
-- **Status:** review
+- **Status:** done
 - **Owner:** claude
 - **Provider:** Gemini API free tier, `gemini-3.5-flash-lite` (Q-AI-1). Starts after the owner approves B-058. The real API key is added by the owner on Render at launch; tests never need it.
 - **Plan:**
@@ -646,17 +646,17 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   4. `AssistantMessageRequest`, `AssistantController`, route `POST /assistant/messages` under `auth:sanctum`, limiter `assistant` (6/min and 30/day per user, 400/day app-wide). 503 without key, on provider failure or on a Gemini 429. First confirm the model supports function calling. Logs hold no message text.
   5. Pest tests with a fake client (design section 10); remove "planned" from the `openapi.yaml` description.
 - **Done when:**
-  - [ ] Pest (SQLite and PostgreSQL), Pint and PHPStan pass in CI.
-  - [ ] `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` passes.
+  - [x] Pest (SQLite and PostgreSQL), Pint and PHPStan pass in CI.
+  - [x] `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` passes.
 - **Files:** `config/assistant.php`, `.env.example`, `resources/assistant/*`, `app/Services/Assistant/*`, `app/Http/Controllers/Api/V1/AssistantController.php`, `app/Http/Requests/Assistant/AssistantMessageRequest.php`, `app/Providers/AppServiceProvider.php`, `routes/api.php`, `tests/Feature/AssistantTest.php`, `docs/openapi.yaml`, `docs/TASKS.md`, `docs/PROGRESS.md`
 
 ### B-060: Several daily intentions per day
 
-- **Status:** review
+- **Status:** done
 - **Source:** owner request 2026-11-29 (frontend UX-041).
 - **Plan:** (1) migration: `position` column, unique key (user, day, position), existing rows become position 0; (2) `GET`/`PUT /days/{date}/intentions` with an ordered `items` list (max 5, 200 chars each, blank dropped, empty clears); (3) the single `/intention` endpoints keep working on the first item for older clients; (4) import keeps up to 5 rows per day in order; (5) the assistant context sends `intentions_today` as a list.
 - **Done when:**
-  - [ ] Pest, Pint and PHPStan pass in CI; `npx @redocly/cli lint docs/openapi.yaml` is valid.
+  - [x] Pest, Pint and PHPStan pass in CI; `npx @redocly/cli lint docs/openapi.yaml` is valid.
 - **Files:** `database/migrations/2026_11_29_000100_allow_several_daily_intentions.php`, `app/Services/DailyIntentionService.php`, `app/Http/Requests/Day/SaveIntentionsRequest.php`, `app/Http/Controllers/Api/V1/DailyIntentionController.php`, `app/Services/ImportService.php`, `app/Http/Requests/Import/ImportRequest.php`, `app/Services/Assistant/AssistantContext.php`, `routes/api.php`, `tests/Feature/DailyIntentionTest.php`, `docs/*`
 
 
@@ -673,7 +673,7 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-062: Daily trackers (water, mood, energy) and habits
 
-- **Status:** review
+- **Status:** done
 - **Source:** owner request 2026-12-15 (life dashboard reference video).
 - **Plan:** (1) `day_logs` table and `GET`/`PUT /days/{date}/log` (whole log on PUT, empty log clears the row); (2) `habits` and `habit_checks` tables; `GET /habits?date=`, `PUT /habits` replaces the ordered list (max 10, client UUIDs, another account's id is a 422), `PUT`/`DELETE /habits/{id}/checks/{date}` tick and untick (idempotent, 404 for another account's habit); (3) OpenAPI contract.
 - **Follow-up:** guest-to-account import of trackers is B-063.
@@ -683,7 +683,7 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-063: Import guest trackers and habits
 
-- **Status:** review
+- **Status:** done
 - **Owner:** claude
 - **Source:** owner request 2026-12-15 (follow-up to B-062).
 - **Plan:** (1) `POST /import` accepts `day_logs`, `habits` and `habit_checks`; (2) the same field rules as `PUT /days/{date}/log` and `PUT /habits` (shared, not copied); (3) a day already logged, a habit already owned and a tick already there are skipped (server wins); (4) every check runs before writing: foreign habit ids, ticks for unknown habits, duplicate ticks, and the 10-habit limit across account and payload.
