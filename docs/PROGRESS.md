@@ -953,3 +953,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Decision:** owner request from a life-dashboard reference; skin routine left out by the owner. Groceries, money and month calendar not included.
 - **Open:** guest-to-account import does not carry trackers yet.
 - **How it was verified:** new `DayLogTest` (15) and `HabitTest` (11) failed before the code and pass; Pest 820 passed; Pint, PHPStan and the OpenAPI lint pass.
+
+### 2026-12-15 B-063: import guest trackers and habits (branch `claude/tracker-import`)
+
+- **What changed:** `POST /import` takes `day_logs`, `habits` and `habit_checks`. Rows the account already has are skipped, never overwritten. New habits go after the account's own. The counts come back only for lists that were sent, so older clients see the same reply as before.
+- **How it was verified:** the 14 new tests failed before the code (13 red, one "nothing sent" case already passing) and pass after; Pint, PHPStan, Pest 833 passed; Redocly valid (same 4 warnings as `v2-rebuild`).
+- **Problems / Questions:** none.

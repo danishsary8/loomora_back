@@ -14,11 +14,20 @@ class SaveDayLogRequest extends IntentionDateRequest
      */
     public function rules(): array
     {
+        return [...parent::rules(), ...self::fields()];
+    }
+
+    /**
+     * The log's fields, also used by the guest import (`day_logs.*.`).
+     *
+     * @return array<string, mixed>
+     */
+    public static function fields(string $prefix = ''): array
+    {
         return [
-            ...parent::rules(),
-            'water_glasses' => ['required', 'integer', 'min:0', 'max:'.DayLog::MAX_WATER_GLASSES],
-            'mood' => ['present', 'nullable', 'string', Rule::in(DayLog::MOODS)],
-            'energy' => ['present', 'nullable', 'integer', 'min:1', 'max:'.DayLog::MAX_ENERGY],
+            $prefix.'water_glasses' => ['required', 'integer', 'min:0', 'max:'.DayLog::MAX_WATER_GLASSES],
+            $prefix.'mood' => ['present', 'nullable', 'string', Rule::in(DayLog::MOODS)],
+            $prefix.'energy' => ['present', 'nullable', 'integer', 'min:1', 'max:'.DayLog::MAX_ENERGY],
         ];
     }
 

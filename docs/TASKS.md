@@ -676,7 +676,17 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 - **Status:** review
 - **Source:** owner request 2026-12-15 (life dashboard reference video).
 - **Plan:** (1) `day_logs` table and `GET`/`PUT /days/{date}/log` (whole log on PUT, empty log clears the row); (2) `habits` and `habit_checks` tables; `GET /habits?date=`, `PUT /habits` replaces the ordered list (max 10, client UUIDs, another account's id is a 422), `PUT`/`DELETE /habits/{id}/checks/{date}` tick and untick (idempotent, 404 for another account's habit); (3) OpenAPI contract.
-- **Not yet:** guest-to-account import of trackers (follow-up).
+- **Follow-up:** guest-to-account import of trackers is B-063.
 - **Done when:**
   - [x] `tests/Feature/DayLogTest.php` and `tests/Feature/HabitTest.php` pass; full Pest, Pint and PHPStan pass; `npx @redocly/cli lint docs/openapi.yaml` is valid.
 - **Files:** `database/migrations/2026_12_15_*`, `app/Models/{DayLog,Habit,HabitCheck,User}.php`, `app/Http/Requests/Day/{SaveDayLogRequest,HabitDayRequest,SaveHabitsRequest}.php`, `app/Http/Controllers/Api/V1/{DayLogController,HabitController}.php`, `app/Services/HabitService.php`, `routes/api.php`, `lang/en/validation.php`, `docs/*`
+
+### B-063: Import guest trackers and habits
+
+- **Status:** review
+- **Owner:** claude
+- **Source:** owner request 2026-12-15 (follow-up to B-062).
+- **Plan:** (1) `POST /import` accepts `day_logs`, `habits` and `habit_checks`; (2) the same field rules as `PUT /days/{date}/log` and `PUT /habits` (shared, not copied); (3) a day already logged, a habit already owned and a tick already there are skipped (server wins); (4) every check runs before writing: foreign habit ids, ticks for unknown habits, duplicate ticks, and the 10-habit limit across account and payload.
+- **Done when:**
+  - [x] `tests/Feature/TrackerImportTest.php` (14) passes; `docs/openapi.yaml` lints valid.
+- **Files:** `app/Http/Requests/Import/ImportRequest.php`, `app/Services/ImportService.php`, `app/Http/Requests/Day/{SaveDayLogRequest,SaveHabitsRequest}.php`, `lang/en/import.php`, `docs/openapi.yaml`

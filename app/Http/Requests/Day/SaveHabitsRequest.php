@@ -18,8 +18,18 @@ class SaveHabitsRequest extends FormRequest
         return [
             'items' => ['present', 'array', 'list', 'max:'.Habit::MAX_PER_USER],
             'items.*.id' => ['required', 'uuid', 'distinct:ignore_case'],
-            'items.*.title' => ['required', 'string', 'regex:/\S/', 'max:'.Habit::MAX_TITLE_LENGTH],
+            'items.*.title' => self::titleRules(),
         ];
+    }
+
+    /**
+     * A habit title: not blank, at most MAX_TITLE_LENGTH. Also used by the guest import.
+     *
+     * @return list<string>
+     */
+    public static function titleRules(): array
+    {
+        return ['required', 'string', 'regex:/\S/', 'max:'.Habit::MAX_TITLE_LENGTH];
     }
 
     /**

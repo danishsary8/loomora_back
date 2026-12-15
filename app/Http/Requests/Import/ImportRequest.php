@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Import;
 
+use App\Http\Requests\Day\SaveDayLogRequest;
+use App\Http\Requests\Day\SaveHabitsRequest;
 use App\Http\Requests\Focus\StoreFocusSessionRequest;
 use App\Http\Requests\NoteRequest;
 use App\Http\Requests\Todo\TodoRules;
 use App\Models\DailyIntention;
+use App\Models\Habit;
 use App\Models\Note;
 use App\Models\ScheduleCheckin;
 use App\Models\ScheduleException;
@@ -32,6 +35,10 @@ class ImportRequest extends FormRequest
     public const MAX_INTENTIONS = 1000;
 
     public const MAX_FOCUS_SESSIONS = 500;
+
+    public const MAX_DAY_LOGS = 1000;
+
+    public const MAX_HABIT_CHECKS = 10000;
 
     /** @var list<array<string, mixed>> */
     private array $validatedFocusSessions = [];
@@ -92,6 +99,18 @@ class ImportRequest extends FormRequest
             'daily_intentions.*.date' => ['required', new CalendarDate],
             'daily_intentions.*.text' => ['required', 'string', 'min:1', 'max:'.DailyIntention::MAX_TEXT_LENGTH],
 
+            'day_logs' => ['sometimes', 'array', 'list', 'max:'.self::MAX_DAY_LOGS],
+            'day_logs.*.date' => ['required', 'distinct', new CalendarDate],
+            ...SaveDayLogRequest::fields('day_logs.*.'),
+
+            'habits' => ['sometimes', 'array', 'list', 'max:'.Habit::MAX_PER_USER],
+            'habits.*.id' => ['required', 'uuid', 'distinct:ignore_case'],
+            'habits.*.title' => SaveHabitsRequest::titleRules(),
+
+            'habit_checks' => ['sometimes', 'array', 'list', 'max:'.self::MAX_HABIT_CHECKS],
+            'habit_checks.*.habit_id' => ['required', 'uuid'],
+            'habit_checks.*.date' => ['required', new CalendarDate],
+
             'checkins' => ['sometimes', 'array', 'max:'.self::MAX_CHECKINS],
             'checkins.*.id' => ['required', 'uuid', 'distinct'],
             'checkins.*.schedule_item_id' => ['required', 'uuid'],
@@ -117,6 +136,7 @@ class ImportRequest extends FormRequest
                 $this->checkRepeats($validator);
                 $this->checkReferencesAndDuplicates($validator);
                 $this->checkOwnership($validator);
+                $this->checkHabits($validator);
 
                 if ($validator->errors()->isEmpty()) {
                     $this->checkLimits($validator);
@@ -289,6 +309,44 @@ class ImportRequest extends FormRequest
                     $validator->errors()->add("{$key}.{$i}.schedule_item_id", __('import.unknown_item'));
                 }
             }
+        }
+    }
+
+    /**
+     * A habit id another account owns is refused. A tick must point at a habit in this payload or
+     * one the user has, once per day. Habits the user already has are not new and do not count
+     * toward the limit.
+     */
+    private function checkHabits(Validator $validator): void
+    {
+        $user = $this->user();
+        $ids = array_map(fn (array $row) => strtolower($row['id']), $this->input('habits', []));
+        $foreign = Habit::whereIn('id', $ids)->where('user_id', '!=', $user->id)->pluck('id')->flip();
+        $owned = $user->habits()->pluck('id')->flip();
+
+        foreach ($ids as $i => $id) {
+            if ($foreign->has($id)) {
+                $validator->errors()->add("habits.{$i}.id", __('import.id_taken'));
+            }
+        }
+
+        $known = collect($ids)->reject(fn (string $id) => $foreign->has($id))->flip()->union($owned);
+        $seen = [];
+        foreach ($this->input('habit_checks', []) as $i => $row) {
+            $habitId = strtolower($row['habit_id']);
+            if (! $known->has($habitId)) {
+                $validator->errors()->add("habit_checks.{$i}.habit_id", __('import.unknown_habit'));
+            }
+            $pair = $habitId.'|'.$row['date'];
+            if (isset($seen[$pair])) {
+                $validator->errors()->add("habit_checks.{$i}.date", __('import.duplicate_day'));
+            }
+            $seen[$pair] = true;
+        }
+
+        $new = collect($ids)->unique()->reject(fn (string $id) => $owned->has($id))->count();
+        if ($owned->count() + $new > Habit::MAX_PER_USER) {
+            $validator->errors()->add('habits', __('import.habit_limit', ['max' => Habit::MAX_PER_USER]));
         }
     }
 
