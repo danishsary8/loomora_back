@@ -152,6 +152,22 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<Habit, $this>
+     */
+    public function habits(): HasMany
+    {
+        return $this->hasMany(Habit::class);
+    }
+
+    /**
+     * @return HasMany<DayLog, $this>
+     */
+    public function dayLogs(): HasMany
+    {
+        return $this->hasMany(DayLog::class);
+    }
+
+    /**
      * @return HasMany<DailyIntention, $this>
      */
     public function dailyIntentions(): HasMany

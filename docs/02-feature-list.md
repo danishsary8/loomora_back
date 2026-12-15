@@ -59,3 +59,6 @@ See the same section in the frontend repo's `docs/02-feature-list.md`. Backend w
 
 ## Added 2026-11-28 (owner request: AI chat)
 Ask Loomora, an AI chat for signed-in users (Should, current v2): see the same section in the frontend repo's `docs/02-feature-list.md`. Backend work: `POST /assistant/messages` (B-059), designed in `docs/B-058-ai-assistant-design.md` with its help guide `docs/B-058-assistant-help-guide.md`.
+
+## Added 2026-12-15 (owner request: life dashboard trackers)
+Daily trackers on Today, for everyone (Should, current v2): water glasses (goal 8), mood (heavy to bright), energy (1 to 5), and a habits checklist ticked per day. The owner chose these from a "whole life in one place" dashboard reference; its skin-care routine was left out on purpose (not for every person). Groceries, money and a month calendar are not included. Backend work: `GET`/`PUT /days/{date}/log` and the `/habits` endpoints (B-062). See the same section in the frontend repo's `docs/02-feature-list.md`.

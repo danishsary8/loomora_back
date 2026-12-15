@@ -3,11 +3,13 @@
 use App\Http\Controllers\Api\V1\AssistantController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DailyIntentionController;
+use App\Http\Controllers\Api\V1\DayLogController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\FeedbackController;
 use App\Http\Controllers\Api\V1\FocusSessionController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\GoogleDeletionController;
+use App\Http\Controllers\Api\V1\HabitController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -66,6 +68,13 @@ Route::prefix('v1')->group(function () {
         Route::put('days/{date}/intention', [DailyIntentionController::class, 'update'])->name('days.intention.update');
         Route::get('days/{date}/intentions', [DailyIntentionController::class, 'index'])->name('days.intentions.index');
         Route::put('days/{date}/intentions', [DailyIntentionController::class, 'replace'])->name('days.intentions.replace');
+        Route::get('days/{date}/log', [DayLogController::class, 'show'])->name('days.log.show');
+        Route::put('days/{date}/log', [DayLogController::class, 'update'])->name('days.log.update');
+
+        Route::get('habits', [HabitController::class, 'index'])->name('habits.index');
+        Route::put('habits', [HabitController::class, 'replace'])->name('habits.replace');
+        Route::put('habits/{habit}/checks/{date}', [HabitController::class, 'check'])->whereUuid('habit')->name('habits.checks.store');
+        Route::delete('habits/{habit}/checks/{date}', [HabitController::class, 'uncheck'])->whereUuid('habit')->name('habits.checks.destroy');
 
         Route::post('assistant/messages', AssistantController::class)->middleware('throttle:assistant')->name('assistant.messages');
 

@@ -670,3 +670,13 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   3. Add a rate-limited scheduler endpoint and document VAPID and external scheduler setup.
   4. Update the API contract and verify subscription lifecycle, reminder delivery, snoozing, and scheduler authorization.
 - **Done when:** Backend CI passes and Render serves the new routes. The owner configures VAPID and the external scheduler before the frontend rollout.
+
+### B-062: Daily trackers (water, mood, energy) and habits
+
+- **Status:** review
+- **Source:** owner request 2026-12-15 (life dashboard reference video).
+- **Plan:** (1) `day_logs` table and `GET`/`PUT /days/{date}/log` (whole log on PUT, empty log clears the row); (2) `habits` and `habit_checks` tables; `GET /habits?date=`, `PUT /habits` replaces the ordered list (max 10, client UUIDs, another account's id is a 422), `PUT`/`DELETE /habits/{id}/checks/{date}` tick and untick (idempotent, 404 for another account's habit); (3) OpenAPI contract.
+- **Not yet:** guest-to-account import of trackers (follow-up).
+- **Done when:**
+  - [x] `tests/Feature/DayLogTest.php` and `tests/Feature/HabitTest.php` pass; full Pest, Pint and PHPStan pass; `npx @redocly/cli lint docs/openapi.yaml` is valid.
+- **Files:** `database/migrations/2026_12_15_*`, `app/Models/{DayLog,Habit,HabitCheck,User}.php`, `app/Http/Requests/Day/{SaveDayLogRequest,HabitDayRequest,SaveHabitsRequest}.php`, `app/Http/Controllers/Api/V1/{DayLogController,HabitController}.php`, `app/Services/HabitService.php`, `routes/api.php`, `lang/en/validation.php`, `docs/*`

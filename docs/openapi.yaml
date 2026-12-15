@@ -40,7 +40,7 @@ tags:
   - name: Import
     description: Moving guest data into an account.
   - name: Days
-    description: Things the user sets for a single day.
+    description: Things the user sets for a single day, and the daily habits checklist.
   - name: Analytics
     description: Daily Focus, to-do and schedule metrics.
   - name: Streak
@@ -1720,6 +1720,132 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /days/{date}/log:
+    parameters:
+      - $ref: '#/components/parameters/DatePath'
+    get:
+      tags: [Days]
+      operationId: getDayLog
+      summary: The day's water, mood and energy
+      description: |
+        A day with nothing saved returns `water_glasses: 0` and null `mood` and `energy`. Same date rules as
+        `/days/{date}/intention` (within 366 days of the user's today).
+      responses:
+        '200':
+          $ref: '#/components/responses/DayLogResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags: [Days]
+      operationId: putDayLog
+      summary: Save the day's water, mood and energy
+      description: |
+        Send every field. `water_glasses` is 0 to 20 (the Today card's goal is 8). `mood` is one of heavy, low,
+        okay, good, bright, or null. `energy` is 1 to 5, or null. Saving the empty log clears the day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayLogFields'
+            example:
+              water_glasses: 3
+              mood: okay
+              energy: 2
+      responses:
+        '200':
+          $ref: '#/components/responses/DayLogResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /habits:
+    get:
+      tags: [Days]
+      operationId: listHabits
+      summary: The habits checklist, with whether each was done on a day
+      parameters:
+        - $ref: '#/components/parameters/DateQuery'
+      responses:
+        '200':
+          $ref: '#/components/responses/HabitsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags: [Days]
+      operationId: putHabits
+      summary: Replace the habits checklist
+      description: |
+        `items` becomes the whole list, in order (at most 10). Ids are client UUIDs; a habit that stays keeps its
+        ticks, and a habit left out is removed with its ticks. Titles are trimmed, 1 to 120 characters. An id that
+        belongs to another account is a 422 on that item. The answer shows `done` for the user's today.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [id, title]
+                    properties:
+                      id: { type: string, format: uuid }
+                      title: { type: string, minLength: 1, maxLength: 120 }
+            example:
+              items:
+                - { id: 7f0c2a1e-3b4d-4c5e-8f9a-0b1c2d3e4f5a, title: Up at 6:00 }
+      responses:
+        '200':
+          $ref: '#/components/responses/HabitsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /habits/{habit}/checks/{date}:
+    parameters:
+      - name: habit
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/DatePath'
+    put:
+      tags: [Days]
+      operationId: checkHabit
+      summary: Mark a habit done for a day (idempotent)
+      responses:
+        '204':
+          description: The habit is done that day.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Days]
+      operationId: uncheckHabit
+      summary: Mark a habit not done for a day (idempotent)
+      responses:
+        '204':
+          description: The habit is not done that day.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /notes:
     get:
       tags: [Notes]
@@ -2545,6 +2671,15 @@ components:
         format: uuid
 
   schemas:
+    DayLogFields:
+      type: object
+      required: [water_glasses, mood, energy]
+      properties:
+        water_glasses: { type: integer, minimum: 0, maximum: 20 }
+        mood:
+          type: [string, 'null']
+          enum: [heavy, low, okay, good, bright, null]
+        energy: { type: [integer, 'null'], minimum: 1, maximum: 5 }
     PushEndpoint:
       type: string
       format: uri
@@ -3275,6 +3410,44 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             message: If an account exists for that email, we sent a reset link.
+    DayLogResponse:
+      description: The day's log, wrapped in `data`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                allOf:
+                  - type: object
+                    required: [date]
+                    properties:
+                      date: { type: string, format: date }
+                  - $ref: '#/components/schemas/DayLogFields'
+          example:
+            data: { date: '2026-10-24', water_glasses: 3, mood: okay, energy: 2 }
+    HabitsResponse:
+      description: The habits in order, each with `done` for the day, wrapped in `data`.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  required: [id, title, done]
+                  properties:
+                    id: { type: string, format: uuid }
+                    title: { type: string, maxLength: 120 }
+                    done: { type: boolean }
+          example:
+            data:
+              - { id: 7f0c2a1e-3b4d-4c5e-8f9a-0b1c2d3e4f5a, title: Up at 6:00, done: true }
     IntentionsResponse:
       description: The day's intentions in order, wrapped in `data`.
       content:
