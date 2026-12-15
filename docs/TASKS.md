@@ -693,12 +693,12 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 ### B-064: Tracker history for Insights
 
-- **Status:** review
+- **Status:** done
 - **Owner:** claude
 - **Source:** owner request 2026-12-15 ("go with the trackers chart"); frontend F-064.
 - **Plan:** (1) `GET /stats/trackers?from&to` with the same range rules as `/stats/summary` (at most 92 days); (2) one row per day in the range, untracked days filled with defaults; (3) `habits_done` counts only ticks of the user's current habits, and `habits_total` is their current habit count; (4) contract and README updated.
 - **Done when:**
   - [x] `tests/Feature/TrackerStatsTest.php` (7) passes on PostgreSQL and SQLite; `docs/openapi.yaml` lints valid.
-  - [ ] CI green on the PR.
+  - [x] CI green on PR #79 (test, docker, contract). Live on Render 2026-12-15: `GET /api/v1/stats/trackers` answers 401 without a token, a made-up route 404.
 - **Files:** `app/Services/TrackerStatsService.php`, `app/Http/Controllers/Api/V1/TrackerStatsController.php`, `routes/api.php`, `docs/openapi.yaml`, `README.md`
 

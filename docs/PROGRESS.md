@@ -978,3 +978,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Owner steps:** collected in the frontend repo's `docs/OWNER-STEPS.md` (merge this before the frontend PR).
 - **Problems / Questions:** none.
 
+### 2026-12-15 docs: B-064 done after the deployment check
+
+- **What changed:** B-064 moved to `done`. PR #79 merged with CI green, and the endpoint is live on Render.
+- **How it was verified:** `/up` answers 200; `GET /api/v1/stats/trackers` answers 401 without a token while an unknown route answers 404, so the new route is deployed. The frontend shows it on Insights (checked live as a guest; see the frontend PROGRESS note).
+- **Problems / Questions:** the `API docs` workflow's `publish` job fails with "Ensure GitHub Pages has been enabled". This is the owner step in the frontend repo's `docs/OWNER-STEPS.md` (step 3); no code change is needed.
+
