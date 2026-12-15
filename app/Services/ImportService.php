@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\DailyIntention;
+use App\Models\Habit;
 use App\Models\ScheduleCheckin;
 use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
@@ -46,6 +47,16 @@ class ImportService
 
             if (array_key_exists('notes', $data)) {
                 $result['notes'] = $this->notes->import($user, $data['notes']);
+            }
+
+            foreach (['day_logs', 'habits', 'habit_checks'] as $key) {
+                if (array_key_exists($key, $data)) {
+                    $result[$key] = match ($key) {
+                        'day_logs' => $this->dayLogs($user, $data[$key]),
+                        'habits' => $this->habits($user, $data[$key]),
+                        'habit_checks' => $this->habitChecks($user, $data[$key]),
+                    };
+                }
             }
 
             if (array_key_exists('focus_sessions', $data)) {
@@ -198,6 +209,79 @@ class ImportService
             $user->dailyIntentions()->create(['local_date' => $date, 'position' => $position, 'text' => $row['text']]);
             $nextPosition[$date] = $position + 1;
             $created++;
+        }
+
+        return ['created' => $created, 'skipped' => count($rows) - $created];
+    }
+
+    /**
+     * A day the user already logged is left as it is (the server copy wins).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{created: int, skipped: int}
+     */
+    private function dayLogs(User $user, array $rows): array
+    {
+        $taken = $user->dayLogs()->whereIn('local_date', array_column($rows, 'date'))->pluck('local_date')->flip();
+        $created = 0;
+
+        foreach ($rows as $row) {
+            if ($taken->has($row['date'])) {
+                continue;
+            }
+            $user->dayLogs()->create([
+                'local_date' => $row['date'],
+                'water_glasses' => (int) $row['water_glasses'],
+                'mood' => $row['mood'],
+                'energy' => $row['energy'] === null ? null : (int) $row['energy'],
+            ]);
+            $created++;
+        }
+
+        return ['created' => $created, 'skipped' => count($rows) - $created];
+    }
+
+    /**
+     * New habits go after the user's own, in the order sent. A habit the user has is untouched.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{created: int, skipped: int}
+     */
+    private function habits(User $user, array $rows): array
+    {
+        $taken = array_fill_keys($user->habits()->pluck('id')->all(), true);
+        $position = $taken === [] ? 0 : (int) $user->habits()->max('position') + 1;
+        $created = 0;
+
+        foreach ($rows as $row) {
+            $id = strtolower($row['id']);
+            if (isset($taken[$id])) {
+                continue;
+            }
+            $habit = new Habit(['title' => trim($row['title']), 'position' => $position++]);
+            $habit->id = $id;
+            $habit->user_id = $user->id;
+            $habit->save();
+            $taken[$id] = true;
+            $created++;
+        }
+
+        return ['created' => $created, 'skipped' => count($rows) - $created];
+    }
+
+    /**
+     * One tick per habit and day; a tick the user already has is skipped.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{created: int, skipped: int}
+     */
+    private function habitChecks(User $user, array $rows): array
+    {
+        $created = 0;
+
+        foreach ($rows as $row) {
+            $habit = $user->habits()->findOrFail(strtolower($row['habit_id']));
+            $created += (int) $habit->checks()->firstOrCreate(['local_date' => $row['date']])->wasRecentlyCreated;
         }
 
         return ['created' => $created, 'skipped' => count($rows) - $created];
