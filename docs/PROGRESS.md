@@ -970,3 +970,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What changed:** the README states the v2 status, explains the five rules every endpoint follows (auth, response shape, local days, safe guest import, rate limits), maps the endpoint areas, and lists every setting in `.env.example`. A new `API docs` workflow builds `docs/openapi.yaml` into a Redocly page on GitHub Pages; CI gains a `contract` job that lints the contract on every pull request (the repo rules required it, CI did not run it).
 - **How it was verified:** both workflow files parse as YAML; `redocly build-docs` builds the page locally and it renders in Chromium (14 groups). `redocly@1.34.5 lint` valid. Every `.env.example` key appears in the README.
 - **Owner step:** Settings → Pages → Source: GitHub Actions, once. Until then the API docs workflow cannot deploy and the README link shows 404.
+
+### 2026-12-15 B-064: tracker history for Insights (branch `claude/trackers-chart`)
+
+- **What changed:** `GET /api/v1/stats/trackers?from=&to=` returns `{data: {from, to, habits_total, days: [{date, water_glasses, mood, energy, habits_done}]}}`, one row for every day in the range (untracked days have 0 glasses and no mood or energy). It uses the same range rules as `/stats/summary` (dates required, `to` not before `from`, at most 92 days). `habits_done` counts only ticks of habits the user still has. Contract and README updated. Frontend F-064 draws it on Insights.
+- **How it was verified:** the new `TrackerStatsTest.php` (7) failed first, then passed; Pint, PHPStan; Pest on PostgreSQL 840 passed, and on SQLite; `npx @redocly/cli@1.34.5 lint docs/openapi.yaml` valid (4 known warnings).
+- **Owner steps:** collected in the frontend repo's `docs/OWNER-STEPS.md` (merge this before the frontend PR).
+- **Problems / Questions:** none.
+

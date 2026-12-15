@@ -2313,6 +2313,69 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /stats/trackers:
+    get:
+      tags: [Analytics]
+      operationId: getTrackerStats
+      summary: Daily trackers and habits over a range
+      description: |
+        One row per date in the range, including days with nothing logged (water 0, mood and energy null).
+        `habits_done` counts the ticks of the habits the user has now, and `habits_total` is that list's
+        length; earlier habit lists are not kept. Same range rules as `/stats/summary`.
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          description: Must be on or after from and at most 91 days later.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: The range's trackers, day by day.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [from, to, habits_total, days]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      habits_total: { type: integer, minimum: 0, maximum: 10 }
+                      days:
+                        type: array
+                        minItems: 1
+                        maxItems: 92
+                        items:
+                          type: object
+                          required: [date, water_glasses, mood, energy, habits_done]
+                          properties:
+                            date: { type: string, format: date }
+                            water_glasses: { type: integer, minimum: 0, maximum: 20 }
+                            mood: { type: [string, 'null'], enum: [heavy, low, okay, good, bright, null] }
+                            energy: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+                            habits_done: { type: integer, minimum: 0, maximum: 10 }
+              example:
+                data:
+                  from: '2026-12-14'
+                  to: '2026-12-15'
+                  habits_total: 2
+                  days:
+                    - { date: '2026-12-14', water_glasses: 8, mood: good, energy: 4, habits_done: 2 }
+                    - { date: '2026-12-15', water_glasses: 0, mood: null, energy: null, habits_done: 0 }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /streak:
     get:
       tags: [Streak]
