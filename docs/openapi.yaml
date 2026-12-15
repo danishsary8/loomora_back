@@ -5,7 +5,7 @@ info:
   description: |
     Backend API for Loomora (docs/09-api-design.md is the design; this file is the contract).
 
-    - JSON only. Dates are `YYYY-MM-DD`, timestamps ISO 8601 UTC (`2026-10-24T03:00:00Z`).
+    - JSON only. Dates are `YYYY-MM-DD` from year 1 on (`0000-01-01` is a 422), timestamps ISO 8601 UTC (`2026-10-24T03:00:00Z`).
     - Auth: Sanctum **bearer tokens** (`Authorization: Bearer <token>`), valid 30 days.
     - The user's local "today" is sent by the client as `?date=YYYY-MM-DD`.
     - Rate limits: `/auth/*` public routes 10 per minute per IP; signed-in routes 120 per minute per user.
@@ -147,6 +147,10 @@ paths:
       tags: [Auth]
       operationId: login
       summary: Sign in with email and password
+      description: |
+        After 5 wrong passwords for one email (from any IP) that email is locked for 15 minutes:
+        every login for it returns 429 with `Retry-After`, even with the right password.
+        A successful login clears the count.
       security: []
       requestBody:
         required: true
@@ -405,6 +409,7 @@ paths:
                 password:
                   type: string
                   minLength: 8
+                  description: At most 72 bytes in UTF-8 (bcrypt reads no further), so fewer characters for Khmer.
             example:
               token: 5f2b1c...
               email: sokha@example.com
@@ -978,8 +983,8 @@ paths:
         For a repeating to-do, the first check-off also creates the next one in the same transaction and returns
         its id in `next_todo_id`: same title, category, priority, notes and rule, plus undone copies of the
         subtasks. Its `due_date` is the next date matching the rule after the later of the old due date and
-        today in the user's time zone. Its `remind_at` moves by the same number of days as the due date, so the
-        reminder keeps its distance from the due date; it is null when the checked-off to-do had none, and a
+        today in the user's time zone. Its `remind_at` moves by the same number of days as the due date on the user's local clock, so the
+        reminder keeps its distance from the due date and its local time across a daylight-saving change; it is null when the checked-off to-do had none, and a
         dismissed reminder is not carried over. Unchecking and checking off again does not create another.
       responses:
         '200':
@@ -1591,7 +1596,7 @@ paths:
       tags: [Schedule]
       operationId: checkInScheduleOccurrence
       summary: Mark an occurrence done
-      description: The item must occur on `date` and not be skipped. `201` the first time, `200` if already done.
+      description: The item must occur on `date`, not be skipped, and `date` must be at most one day after the user's local today. `201` the first time, `200` if already done.
       responses:
         '200':
           $ref: '#/components/responses/CheckinResponse'
@@ -2849,6 +2854,7 @@ components:
         password:
           type: string
           minLength: 8
+          description: At most 72 bytes in UTF-8 (bcrypt reads no further), so fewer characters for Khmer.
         timezone:
           type: string
           description: IANA time zone name.

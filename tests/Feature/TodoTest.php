@@ -58,6 +58,22 @@ describe('Today list rules', function () {
             ->and($data['2026-09-24']['old'])->toBeFalse();
     });
 
+    it('judges overdue and old by the local date for a user west of UTC', function () {
+        // 20:00 on 2026-10-23 in Los Angeles (UTC-7) is 03:00 on 2026-10-24 in UTC.
+        $this->user->update(['timezone' => 'America/Los_Angeles']);
+        Todo::factory()->for($this->user)->due('2026-10-23')->create();
+        Todo::factory()->for($this->user)->due('2026-10-22')->create();
+        Todo::factory()->for($this->user)->due('2026-09-22')->create();
+        Todo::factory()->for($this->user)->due('2026-09-23')->create();
+
+        $data = collect($this->getJson('/api/v1/todos?date=2026-10-23')->assertOk()->json('data'))->keyBy('due_date');
+
+        expect($data['2026-10-23']['overdue'])->toBeFalse()
+            ->and($data['2026-10-22']['overdue'])->toBeTrue()
+            ->and($data['2026-09-22']['old'])->toBeTrue()
+            ->and($data['2026-09-23']['old'])->toBeFalse();
+    });
+
     it('hides future-dated to-dos until their day', function () {
         $tomorrow = Todo::factory()->for($this->user)->due('2026-10-25')->create();
 
@@ -182,6 +198,14 @@ describe('ownership', function () {
 
         $theirs->refresh();
         expect($theirs->title)->toBe('Theirs')->and($theirs->done_at)->toBeNull();
+    });
+
+    it('refuses another user\'s to-do before validating, so errors reveal nothing about it', function () {
+        $parent = Todo::factory()->create();
+        $theirs = Todo::factory()->for($parent->user)->create(['parent_id' => $parent->id]);
+
+        $this->patchJson("/api/v1/todos/{$theirs->id}", ['due_date' => '2026-10-24'])->assertForbidden();
+        $this->patchJson("/api/v1/todos/{$theirs->id}", ['title' => ''])->assertForbidden();
     });
 
     it('requires a token', function () {

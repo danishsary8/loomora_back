@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -46,6 +47,24 @@ describe('register', function () {
         $this->postJson('/api/v1/auth/register', [])
             ->assertUnprocessable()
             ->assertJsonStructure(['message', 'errors' => ['name', 'email', 'password', 'timezone']]);
+    });
+
+    // bcrypt reads only the first 72 bytes, so a longer password would match any password
+    // with the same start. Reject it instead of storing something weaker than it looks.
+    it('accepts a password of 72 bytes and rejects a longer one, counted in bytes', function () {
+        $this->postJson('/api/v1/auth/register', registerPayload(['password' => str_repeat('a', 72)]))
+            ->assertCreated();
+
+        $this->postJson('/api/v1/auth/register', registerPayload([
+            'email' => 'long@example.com',
+            'password' => str_repeat('a', 73),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        // 25 Khmer letters are 75 bytes in UTF-8.
+        $this->postJson('/api/v1/auth/register', registerPayload([
+            'email' => 'khmer@example.com',
+            'password' => str_repeat('ក', 25),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('password');
     });
 
     it('ignores server-owned fields sent by the client', function () {
@@ -107,10 +126,50 @@ describe('login', function () {
 
     it('limits auth attempts to 10 per minute per IP', function () {
         foreach (range(1, 10) as $i) {
-            $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'x'])->assertUnprocessable();
+            $this->postJson('/api/v1/auth/login', ['email' => "nobody{$i}@example.com", 'password' => 'x'])->assertUnprocessable();
         }
 
-        $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'x'])->assertTooManyRequests();
+        $this->postJson('/api/v1/auth/login', ['email' => 'nobody11@example.com', 'password' => 'x'])->assertTooManyRequests();
+    });
+
+    it('locks one email for 15 minutes after 5 wrong passwords, from any IP', function () {
+        User::factory()->create(['email' => 'sokha@example.com', 'password' => 'correct-horse-battery']);
+        foreach (range(1, 5) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+                ->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => 'wrong'])
+                ->assertUnprocessable();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->postJson('/api/v1/auth/login', ['email' => 'Sokha@Example.com', 'password' => 'correct-horse-battery'])
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertJsonMissingPath('token');
+
+        $this->travel(15)->minutes();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => 'correct-horse-battery'])->assertOk();
+    });
+
+    it('forgets earlier wrong passwords after a successful login', function () {
+        User::factory()->create(['email' => 'sokha@example.com', 'password' => 'correct-horse-battery']);
+        $attempt = fn (string $password) => $this->withServerVariables(['REMOTE_ADDR' => (string) Str::uuid()])
+            ->postJson('/api/v1/auth/login', ['email' => 'sokha@example.com', 'password' => $password]);
+
+        foreach (range(1, 4) as $i) {
+            $attempt('wrong')->assertUnprocessable();
+        }
+        $attempt('correct-horse-battery')->assertOk();
+        foreach (range(1, 4) as $i) {
+            $attempt('wrong')->assertUnprocessable();
+        }
+    });
+
+    it('checks a password hash even for an unknown email, so timing does not reveal accounts', function () {
+        Hash::shouldReceive('check')->once()->andReturnFalse();
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'whatever'])
+            ->assertUnprocessable();
     });
 });
 

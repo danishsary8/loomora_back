@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Schedule;
 
 use App\Models\ScheduleItem;
+use App\Rules\CalendarDate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -21,8 +22,8 @@ trait ScheduleItemRules
             'end_time' => ['date_format:H:i'],
             'days' => ['array', 'min:1', 'max:7'],
             'days.*' => ['integer', 'distinct', 'between:0,6'],
-            'starts_on' => ['date_format:Y-m-d'],
-            'ends_on' => ['nullable', 'date_format:Y-m-d'],
+            'starts_on' => [new CalendarDate],
+            'ends_on' => ['nullable', new CalendarDate],
         ];
     }
 

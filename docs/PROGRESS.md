@@ -940,3 +940,9 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Why:** the 5-minute schedule kept `loomora-api-sg` awake all month; with the owner's other free services the Render workspace ran out of its 750 free hours and every free service was suspended. The owner wants every service kept, at no cost.
 - **What changed:** `reminder-scheduler.yml` runs only on demand. New `docs/DEPLOY-cloud-run.md`: move the API to Cloud Run (scales to zero, request-based billing) with a Cloud Scheduler job every minute, then point the frontend at it.
 - **Open:** the owner creates the Google Cloud project and service; then a frontend PR switches `VITE_API_URL` and the CSP.
+
+### 2026-12-12 fix: a repeating reminder keeps its local time across daylight saving
+
+- **What changed:** `RepeatTodoService::createNext()` moves `remind_at` by the due-date distance in whole days in the user's time zone, so "remind me at 09:00" stays 09:00 local after a daylight-saving change (it was a fixed UTC distance, so it moved by an hour). DECISIONS I7 and the check-off text in `docs/openapi.yaml` updated.
+- **Decision:** the owner approved this on 2026-12-12; it replaces the Q22 answer (keep the UTC distance). The frontend guest repeat does the same on its matching branch.
+- **How it was verified:** new `RepeatTodoTest` case (Los Angeles, due 2026-10-30, weekly, reminder 16:00Z gives 2026-11-06 17:00Z) failed before the fix and passes; Pest 766 passed; Pint, PHPStan and the OpenAPI lint pass.

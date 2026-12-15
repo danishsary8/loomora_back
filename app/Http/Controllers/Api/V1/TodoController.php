@@ -52,8 +52,6 @@ class TodoController extends Controller
 
     public function update(UpdateTodoRequest $request, Todo $todo): TodoResource
     {
-        Gate::authorize('manage', $todo);
-
         $todo->update($request->validated());
 
         return new TodoResource($todo);

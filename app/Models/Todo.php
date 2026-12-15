@@ -60,6 +60,12 @@ class Todo extends Model
     /** Snooze lengths offered by a due reminder, in minutes. */
     public const SNOOZE_MINUTES = [5, 10, 30, 60];
 
+    /**
+     * Push only reminders that came due this recently; older ones (missed while the scheduler
+     * was down, or set before the device subscribed) stay in the in-app list only.
+     */
+    public const PUSH_WITHIN_MINUTES = 60;
+
     /** At most this many reminders are returned as due at once. */
     public const MAX_DUE_REMINDERS = 50;
 
@@ -312,17 +318,20 @@ class Todo extends Model
         });
     }
 
-    /** Overdue is computed, never stored (docs/08 rule 2). */
+    /**
+     * Overdue is computed, never stored (docs/08 rule 2). Compares calendar dates, since
+     * `due_date` is midnight UTC while `$today` is midnight in the user's time zone.
+     */
     public function isOverdueOn(CarbonInterface $today): bool
     {
         return $this->done_at === null
             && $this->due_date !== null
-            && $this->due_date->lt($today->copy()->startOfDay());
+            && $this->due_date->toDateString() < $today->toDateString();
     }
 
     public function isOldOn(CarbonInterface $today): bool
     {
         return $this->isOverdueOn($today)
-            && $this->due_date->lt($today->copy()->startOfDay()->subDays(self::OLD_AFTER_DAYS));
+            && $this->due_date->toDateString() < $today->copy()->subDays(self::OLD_AFTER_DAYS)->toDateString();
     }
 }

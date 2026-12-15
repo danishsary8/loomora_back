@@ -5,11 +5,18 @@ namespace App\Http\Requests\Todo;
 use App\Http\Requests\Concerns\TrimsTitle;
 use App\Models\Todo;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class UpdateTodoRequest extends FormRequest
 {
     use TodoRules, TrimsTitle;
+
+    /** Ownership first: another user's to-do is refused before its stored values are validated against. */
+    public function authorize(): bool
+    {
+        return Gate::allows('manage', $this->route('todo'));
+    }
 
     /**
      * @return array<string, mixed>

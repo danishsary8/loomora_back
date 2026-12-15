@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Focus;
 
+use App\Rules\CalendarDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** `?date=` for one local day of Focus sessions. */
@@ -13,7 +14,7 @@ class FocusSessionDayRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['required', new CalendarDate],
         ];
     }
 }

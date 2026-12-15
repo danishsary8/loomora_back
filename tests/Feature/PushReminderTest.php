@@ -137,6 +137,28 @@ it('claims due reminders once, removes gone devices, and sends again after a sno
     expect(Artisan::call('reminders:push-due'))->toBe(0)->and($sent)->toHaveCount(4);
 });
 
+it('pushes only reminders that came due within the last hour and keeps older ones in-app', function () {
+    $this->withToken($this->bearer)->postJson('/api/v1/push/subscriptions', browserPushSubscription())->assertNoContent();
+    $recent = Todo::factory()->for($this->user)->create(['title' => 'Recent', 'remind_at' => now()->subMinutes(59)]);
+    $stale = Todo::factory()->for($this->user)->create(['title' => 'Stale', 'remind_at' => now()->subMinutes(61)]);
+
+    $sent = [];
+    $sender = $this->mock(WebPushSender::class);
+    $sender->shouldReceive('available')->andReturnTrue();
+    $sender->shouldReceive('send')->andReturnUsing(function (PushSubscription $subscription, array $payload) use (&$sent): int {
+        $sent[] = $payload['title'];
+
+        return 201;
+    });
+
+    expect(Artisan::call('reminders:push-due'))->toBe(0)
+        ->and($sent)->toBe(['Recent'])
+        ->and($stale->refresh()->reminder_pushed_at)->toBeNull();
+
+    $this->getJson('/api/v1/reminders/due')->assertOk()
+        ->assertJsonPath('data.*.id', [$stale->id, $recent->id]);
+});
+
 it('only runs the scheduler with the configured header', function () {
     $this->mock(WebPushSender::class)->shouldReceive('available')->once()->andReturnTrue();
     $url = '/api/v1/internal/run-scheduler';

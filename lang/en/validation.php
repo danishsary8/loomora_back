@@ -191,6 +191,7 @@ return [
     'subtask_reminder' => 'A subtask cannot have a reminder.',
 
     'stats_range' => 'The date range may contain at most 92 days.',
+    'password_too_long' => 'This password is too long. Use a shorter one (at most 72 letters, fewer for Khmer).',
 
     'custom' => [
         'attribute-name' => [

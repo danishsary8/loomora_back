@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Todo;
 
+use App\Rules\CalendarDate;
 use App\Support\LocalDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,7 +16,7 @@ class TodayRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => ['required', 'date_format:Y-m-d'],
+            'date' => ['required', new CalendarDate],
         ];
     }
 
