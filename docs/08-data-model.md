@@ -10,6 +10,8 @@ R2 adds: notes (max 2000, nullable), priority (low | normal | high, default norm
 
 **push_subscriptions**: id, user_id, personal_access_token_id, endpoint (unique HTTPS URL), public_key, auth_token, content_encoding, user_agent, created_at, last_used_at (nullable). Deleting an account or revoking a sign-in token cascades to its subscriptions. Expired sign-in tokens are ineligible for delivery.
 
+**focus_alarms**: user_id (primary key, cascades with the account), session_id, revision, phase (focus | short_break | long_break), ends_at (nullable; null while the timer is paused, waiting or finished), pushed_at (nullable), created_at, updated_at. One row per account, set by `PUT /focus-alarm` and read by the reminder scheduler (B-065).
+
 **daily_intentions**: id, user_id, local_date (date), position (0 to 4), text (max 200), created_at, updated_at. Unique (user_id, local_date, position): up to 5 per day, in order (B-060).
 
 **day_logs**: id, user_id, local_date (date), water_glasses (0 to 20, default 0), mood (heavy | low | okay | good | bright, nullable), energy (1 to 5, nullable), created_at, updated_at. Unique (user_id, local_date). A day with nothing logged has no row (B-062).

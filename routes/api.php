@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\DailyIntentionController;
 use App\Http\Controllers\Api\V1\DayLogController;
 use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\FeedbackController;
+use App\Http\Controllers\Api\V1\FocusAlarmController;
 use App\Http\Controllers\Api\V1\FocusSessionController;
 use App\Http\Controllers\Api\V1\GoogleAuthController;
 use App\Http\Controllers\Api\V1\GoogleDeletionController;
@@ -103,6 +104,7 @@ Route::prefix('v1')->group(function () {
         Route::get('focus-sessions/{focusSession}', [FocusSessionController::class, 'show'])->name('focus-sessions.show');
         Route::delete('focus-sessions/{focusSession}', [FocusSessionController::class, 'destroy'])->name('focus-sessions.destroy');
         Route::post('focus-sessions/{focusSession}/restore', [FocusSessionController::class, 'restore'])->name('focus-sessions.restore');
+        Route::put('focus-alarm', [FocusAlarmController::class, 'update'])->name('focus-alarm.update');
 
         Route::get('reminders/due', [ReminderController::class, 'due'])->name('reminders.due');
         Route::post('todos/{todo}/reminder/dismiss', [ReminderController::class, 'dismiss'])->name('reminders.dismiss');

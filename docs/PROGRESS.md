@@ -992,3 +992,10 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** the new `NotFoundResponseTest.php` (4) failed first, then passed; Pint, PHPStan; Pest on PostgreSQL 844 passed. `docs/openapi.yaml` is unchanged, because it already promised this shape.
 - **Problems / Questions:** none.
 
+
+### 2026-12-16 feat: Web Push when a Focus countdown phase ends (B-065, branch `feat/focus-end-push`)
+
+- **What changed:** new `focus_alarms` table and `PUT /focus-alarm`. While a countdown phase runs, the frontend sends the time left. The server stores the end from its own clock, and clears it on pause, waiting or finish. `reminders:push-due` now also pushes phases that ended in the last 10 minutes (`type: focus_end`, title and body from `lang/en/push.php`, `url: /focus`). The device loop is shared with to-do reminders, so gone devices and sign-outs during delivery are handled the same way.
+- **Ordering:** each update carries the timer's session id and revision. A lower revision from the same session, a repeat of an already pushed revision, and a clear from another session change nothing, so a late request cannot bring back an alarm or cancel a newer session.
+- **How it was verified:** `FocusAlarmTest.php` (17) failed first, then passed; `PushReminderTest.php` still passes on the shared delivery code; Pint, PHPStan; Pest on PostgreSQL 861 passed; Redocly lint valid (the same 4 warnings as `v2-rebuild`).
+- **Problems / Questions:** delivery needs the owner's Web Push setup and a scheduler that runs every minute. Today the scheduler only runs by hand (paused 2026-11-30 to save Render hours; `docs/DEPLOY-cloud-run.md` adds a one-minute Cloud Scheduler job). With a one-minute job a notification can arrive up to a minute after the phase ends.

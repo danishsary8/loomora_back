@@ -702,3 +702,17 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] CI green on PR #79 (test, docker, contract). Live on Render 2026-12-15: `GET /api/v1/stats/trackers` answers 401 without a token, a made-up route 404.
 - **Files:** `app/Services/TrackerStatsService.php`, `app/Http/Controllers/Api/V1/TrackerStatsController.php`, `routes/api.php`, `docs/openapi.yaml`, `README.md`
 
+### B-065: Web Push when a Focus countdown phase ends
+
+- **Status:** review
+- **Source:** feature list "After R4": Focus timer end push notifications (owner pick, 2026-12-16).
+- **Plan:**
+  1. `focus_alarms` table, one row per account: session, revision, phase, end time and pushed time.
+  2. `PUT /focus-alarm {session_id, revision, remaining_ms, phase}` sets the end from the server clock, or clears it with `remaining_ms: null`. A lower revision from the same session and a clear from another session are ignored.
+  3. `reminders:push-due` also pushes Focus phases that ended in the last 10 minutes, once per phase, with the same device handling as to-do reminders.
+  4. OpenAPI contract and data model.
+- **Done when:**
+  - [x] Tests pass for: auth, validation, a push only after the end, one push per phase, pause and finish clear it, late older updates, a new session kept when the old one clears late, a new phase pushes again, a stale alarm is dropped, only the owner's devices, account deletion
+  - [x] Existing push reminder tests still pass; Pint, PHPStan and Redocly lint pass
+- **Depends on:** the owner's Web Push setup (VAPID keys, scheduler token) and a scheduler that runs every minute (`docs/DEPLOY-cloud-run.md`). Until then it only delivers when the scheduler is run by hand.
+
