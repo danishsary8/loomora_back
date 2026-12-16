@@ -984,3 +984,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** `/up` answers 200; `GET /api/v1/stats/trackers` answers 401 without a token while an unknown route answers 404, so the new route is deployed. The frontend shows it on Insights (checked live as a guest; see the frontend PROGRESS note).
 - **Problems / Questions:** the `API docs` workflow's `publish` job fails with "Ensure GitHub Pages has been enabled". This is the owner step in the frontend repo's `docs/OWNER-STEPS.md` (step 3); no code change is needed.
 
+### 2026-12-15 fix: a missing item answers "Not found." (branch `claude/bughunt-not-found`)
+
+- **Bug:** every 404 on the API (another user's habit, a missing to-do or schedule item, an unknown route) answered with Laravel's internal text, such as `No query results for model [App\Models\Habit] <id>`, even with `APP_DEBUG=false`. That names internal classes and echoes the id, and it breaks the contract's `NotFound` example (`{"message": "Not found."}`).
+- **Fix:** `bootstrap/app.php` renders every API 404 as `{"message": __('http.not_found')}` (new `lang/en/http.php`). Web routes keep Laravel's own page. The frontend reads only the status, so nothing changes there.
+- **Also checked, all correct:** another user's habit cannot be ticked, unticked or reused (404 / 422); day logs reject bad dates, water outside 0 to 20, decimals, unknown moods, energy above 5 and missing fields; habits reject long or blank titles, more than 10, duplicate and non-UUID ids; tracker stats reject reversed and over-92-day ranges and need a token; ticks are idempotent and limited to 366 days from today.
+- **How it was verified:** the new `NotFoundResponseTest.php` (4) failed first, then passed; Pint, PHPStan; Pest on PostgreSQL 844 passed. `docs/openapi.yaml` is unchanged, because it already promised this shape.
+- **Problems / Questions:** none.
+
