@@ -1208,6 +1208,7 @@ paths:
       tags: [Reminders]
       operationId: runReminderScheduler
       summary: Run due reminder delivery
+      description: Sends due to-do reminders and Focus countdown phases that have ended (`PUT /focus-alarm`).
       security:
         - schedulerToken: []
       responses:
@@ -2234,6 +2235,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /focus-alarm:
+    put:
+      tags: [Focus]
+      operationId: updateFocusAlarm
+      summary: Set or clear the running countdown's end
+      description: |
+        Tells the server when the account's running Focus countdown phase ends, so the reminder
+        scheduler can send a Web Push to the account's devices if the app is closed by then.
+        Send `remaining_ms` with the phase while a countdown phase runs, and `remaining_ms: null`
+        when it is paused, waiting for the next phase, or finished. The server sets the end time
+        from its own clock. Updates from the same session with a lower `revision` are ignored, as is
+        a clear from another session. A phase reached more than 10 minutes after it ended is not
+        pushed. Stopwatch timers send nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, revision, remaining_ms]
+              properties:
+                session_id:
+                  type: string
+                  format: uuid
+                  description: The Focus timer's session id.
+                revision:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                  description: The timer's revision, which grows with every phase change.
+                remaining_ms:
+                  type: [integer, 'null']
+                  minimum: 1
+                  maximum: 14400000
+                  description: Time left in the running phase; null clears the alarm.
+                phase:
+                  type: [string, 'null']
+                  enum: [focus, short_break, long_break, null]
+                  description: Required with `remaining_ms`.
+      responses:
+        '204':
+          description: Saved, or ignored as an older update.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
