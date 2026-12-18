@@ -716,3 +716,16 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] Existing push reminder tests still pass; Pint, PHPStan and Redocly lint pass
 - **Depends on:** the owner's Web Push setup (VAPID keys, scheduler token) and a scheduler that runs every minute (`docs/DEPLOY-cloud-run.md`). Until then it only delivers when the scheduler is run by hand.
 
+### B-066: Download my data
+
+- **Status:** review
+- **Source:** feature list "After R4": data export (owner pick, 2026-12-18).
+- **Plan:**
+  1. `GET /me/export` returns everything the account holds, read in one transaction: account, to-dos and subtasks, schedule items with their exceptions and check-ins, Focus sessions, notes, intentions, day logs, habits with their ticks, and feedback the account sent.
+  2. Each list uses the row shape of the matching `POST /import` list, so a guest's file and an account's file match.
+  3. Deleted rows, the password, sign-in tokens and push keys are left out. 5 downloads per hour per account, `Cache-Control: no-store`.
+  4. OpenAPI contract (`DataExport`) and API design table.
+- **Done when:**
+  - [x] Tests pass for: auth, an import round trip for every list, feedback, deleted rows and other accounts left out, no secrets in the file, the hourly limit
+  - [x] Pint, PHPStan, the full Pest suite and Redocly lint pass
+- **Depends on:** nothing.
