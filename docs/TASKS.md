@@ -716,3 +716,13 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] Existing push reminder tests still pass; Pint, PHPStan and Redocly lint pass
 - **Depends on:** the owner's Web Push setup (VAPID keys, scheduler token) and a scheduler that runs every minute (`docs/DEPLOY-cloud-run.md`). Until then it only delivers when the scheduler is run by hand.
 
+
+### B-067: Answer the bare server address
+
+- **Status:** review
+- **Source:** owner report, 2026-12-18. UptimeRobot showed "Loomora API" down for 8 hours because its monitor checks the bare address, which returned 404, while `/api/v1/health` was fine.
+- **Plan:** `GET /` answers like the health check (`{"status":"ok"}`, no database work), so a monitor on either address sees the API up. The owner points the monitor at `/api/v1/health` every 5 minutes (front repo `docs/OWNER-STEPS.md`).
+- **Done when:**
+  - [x] Feature test: `GET /` returns 200 with `{"status":"ok"}`; it failed before the route
+  - [x] Pint, PHPStan and Pest pass
+- **Files:** `routes/web.php`, `tests/Feature/HealthTest.php`

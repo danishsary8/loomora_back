@@ -1006,3 +1006,10 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Security follow-up:** advisories published on 2026-12-17 (33 across Guzzle and Symfony, several high, including http-foundation, http-kernel and mime) failed CI's `composer audit`. Guzzle 7.18.0 → 7.19.1, psr7 2.13.8 and Symfony 7.4.26 → 7.4.27 fix them all.
 - **How it was verified:** `composer audit --locked` reported 33 advisories before and none after; Pint, PHPStan and Pest (861 passed) pass.
 - **Problems / Questions:** Laravel 12 no longer gets bug fixes and its security fixes end around February 2027; the move to Laravel 13 should be its own task.
+
+### 2026-12-18 fix: the bare server address answers (B-067, branch `fix/root-status`)
+
+- **Bug:** UptimeRobot reported the API down for 8 hours, with 91% uptime over 7 days. The live API was up: `/api/v1/health` returned 200 throughout. The monitor checks `https://loomora-api-sg.onrender.com/`, and that address had no route, so every check got a 404, which counts as down. The other incidents come from Render's free plan: it sleeps after 15 minutes idle, the monitor checked every 17 minutes, and the wake-up took about 20 s, so slow checks failed.
+- **Fix:** `GET /` now answers like the cheap health check (`{"status":"ok"}`). The owner step points the monitor at `/api/v1/health` every 5 minutes, which also keeps the free service awake.
+- **How it was verified:** the new `HealthTest` case failed with a 404 before the route and passes now. Pint, PHPStan, Pest.
+- **Problems / Questions:** none.
