@@ -1007,6 +1007,12 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** `composer audit --locked` reported 33 advisories before and none after; Pint, PHPStan and Pest (861 passed) pass.
 - **Problems / Questions:** Laravel 12 no longer gets bug fixes and its security fixes end around February 2027; the move to Laravel 13 should be its own task.
 
+### 2026-12-18 feat: download my data (B-066, branch `feat/data-export`)
+
+- **What changed:** `GET /me/export` returns everything the account holds as one file (`{data: DataExport}`), read in one transaction: account, to-dos and subtasks, schedule items, exceptions, check-ins, Focus sessions, notes, intentions, day logs, habits, habit ticks and the account's feedback. Each list uses the row shape of `POST /import`, so the guest file the front end builds matches. Deleted rows, the password, sign-in tokens and push keys are left out. 5 downloads per hour per account; `Cache-Control: no-store`.
+- **How it was verified:** `AccountExportTest.php` (6): auth, a round trip that imports one row of every kind and gets the same rows back, feedback, deleted rows and another account left out, no password, token or push key anywhere in the body, and the hourly limit. Pint, PHPStan, Pest (867 passed) and Redocly lint pass. A one-off timing with 500 to-dos, 100 schedule items and 10,000 check-ins: 289 ms, a 1.7 MB file, about 5 MB of extra memory.
+- **Problems / Questions:** found while testing, fixed separately: `POST /import` rejects two schedule items, or two weekly to-dos, that share a weekday (`distinct` on a nested wildcard compares across rows).
+
 ### 2026-12-18 fix: the bare server address answers (B-067, branch `fix/root-status`)
 
 - **Bug:** UptimeRobot reported the API down for 8 hours, with 91% uptime over 7 days. The live API was up: `/api/v1/health` returned 200 throughout. The monitor checks `https://loomora-api-sg.onrender.com/`, and that address had no route, so every check got a 404, which counts as down. The other incidents come from Render's free plan: it sleeps after 15 minutes idle, the monitor checked every 17 minutes, and the wake-up took about 20 s, so slow checks failed.
