@@ -999,3 +999,10 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Ordering:** each update carries the timer's session id and revision. A lower revision from the same session, a repeat of an already pushed revision, and a clear from another session change nothing, so a late request cannot bring back an alarm or cancel a newer session.
 - **How it was verified:** `FocusAlarmTest.php` (17) failed first, then passed; `PushReminderTest.php` still passes on the shared delivery code; Pint, PHPStan; Pest on PostgreSQL 861 passed; Redocly lint valid (the same 4 warnings as `v2-rebuild`).
 - **Problems / Questions:** delivery needs the owner's Web Push setup and a scheduler that runs every minute. Today the scheduler only runs by hand (paused 2026-11-30 to save Render hours; `docs/DEPLOY-cloud-run.md` adds a one-minute Cloud Scheduler job). With a one-minute job a notification can arrive up to a minute after the phase ends.
+
+### 2026-12-16 chore: composer patch and minor updates (branch `chore/composer-minor-updates`)
+
+- **What changed:** `composer.lock` only, inside the existing version limits: sanctum 4.3.3 → 4.5.0, socialite 5.31 → 5.33, php-jwt 7.2.1 → 7.3.1, symfony/http-client 7.4.24 → 7.4.26, and dev tools larastan 3.14, pail 1.3, pint 1.33, sail 1.72. `minishlink/web-push` stays pinned at 11.0.0 as chosen when Web Push was added. Laravel stays on 12.
+- **Security follow-up:** advisories published on 2026-12-17 (33 across Guzzle and Symfony, several high, including http-foundation, http-kernel and mime) failed CI's `composer audit`. Guzzle 7.18.0 → 7.19.1, psr7 2.13.8 and Symfony 7.4.26 → 7.4.27 fix them all.
+- **How it was verified:** `composer audit --locked` reported 33 advisories before and none after; Pint, PHPStan and Pest (861 passed) pass.
+- **Problems / Questions:** Laravel 12 no longer gets bug fixes and its security fixes end around February 2027; the move to Laravel 13 should be its own task.
