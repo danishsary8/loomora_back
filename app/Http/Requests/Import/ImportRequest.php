@@ -15,6 +15,7 @@ use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
 use App\Models\Todo;
 use App\Rules\CalendarDate;
+use App\Rules\DistinctInOwnList;
 use App\Support\FocusSessionPayload;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
@@ -77,7 +78,7 @@ class ImportRequest extends FormRequest
             'schedule_items.*.start_time' => ['required', 'date_format:H:i'],
             'schedule_items.*.end_time' => ['required', 'date_format:H:i'],
             'schedule_items.*.days' => ['required', 'array', 'min:1', 'max:7'],
-            'schedule_items.*.days.*' => ['integer', 'distinct', 'between:0,6'],
+            'schedule_items.*.days.*' => ['integer', new DistinctInOwnList, 'between:0,6'],
             'schedule_items.*.starts_on' => ['sometimes', new CalendarDate],
             'schedule_items.*.ends_on' => ['nullable', new CalendarDate],
             'schedule_items.*.created_at' => ['nullable', 'date'],

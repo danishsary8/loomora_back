@@ -1019,3 +1019,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Fix:** `GET /` now answers like the cheap health check (`{"status":"ok"}`). The owner step points the monitor at `/api/v1/health` every 5 minutes, which also keeps the free service awake.
 - **How it was verified:** the new `HealthTest` case failed with a 404 before the route and passes now. Pint, PHPStan, Pest.
 - **Problems / Questions:** none.
+
+### 2026-12-18 fix: import schedule items and weekly to-dos that share a weekday (B-068, branch `fix/import-shared-weekdays`)
+
+- **Bug:** signing up with a guest plan that had two schedule items on the same weekday (for example two Monday classes), or two weekly to-dos on the same day, failed with 422, so the plan stayed on the device.
+- **Cause:** `distinct` on `schedule_items.*.days.*` and `todos.*.repeat_rule.days.*` compared the days of all rows together.
+- **Fix:** a new rule, `DistinctInOwnList`, compares a day only with its own list. A day listed twice in one item is still rejected, with the same error key as before.
+- **How it was verified:** `ImportSharedWeekdaysTest` (4) failed before the fix and passes now. The existing import, schedule item and repeat tests still pass. Pint, PHPStan, Pest.
+- **Problems / Questions:** none.
