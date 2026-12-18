@@ -4,6 +4,7 @@ namespace App\Http\Requests\Todo;
 
 use App\Models\Todo;
 use App\Rules\CalendarDate;
+use App\Rules\DistinctInOwnList;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -46,7 +47,7 @@ trait TodoRules
             $key => ['sometimes', 'nullable', 'array:type,days'],
             "{$key}.type" => ['required_with:'.$key, Rule::in([Todo::REPEAT_DAILY, Todo::REPEAT_WEEKLY])],
             "{$key}.days" => ['exclude_unless:'.$key.'.type,'.Todo::REPEAT_WEEKLY, 'required', 'array', 'min:1', 'max:7'],
-            "{$key}.days.*" => ['integer', 'distinct', 'between:0,6'],
+            "{$key}.days.*" => ['integer', new DistinctInOwnList, 'between:0,6'],
         ];
     }
 

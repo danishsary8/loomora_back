@@ -739,3 +739,14 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] Feature test: `GET /` returns 200 with `{"status":"ok"}`; it failed before the route
   - [x] Pint, PHPStan and Pest pass
 - **Files:** `routes/web.php`, `tests/Feature/HealthTest.php`
+
+### B-068: Import schedule items and weekly to-dos that share a weekday
+
+- **Status:** review
+- **Source:** found while building B-066 (2026-12-18). A guest with two classes on Monday could not save their plan to an account: `POST /import` answered 422.
+- **Cause:** Laravel's `distinct` on a nested wildcard (`schedule_items.*.days.*`, `todos.*.repeat_rule.days.*`) compares the days of every row together, not each row's own list.
+- **Fix:** `App\Rules\DistinctInOwnList` checks a day only against the other days of its own list. Used for schedule item days on import and for repeat rule days everywhere (`TodoRules`). Error keys stay the same (`days.0`).
+- **Done when:**
+  - [x] Feature tests: two schedule items on one weekday and two weekly to-dos on one day import; a day listed twice in one item or one to-do is still rejected, only on that row. They failed before the fix.
+  - [x] Pint, PHPStan and Pest pass
+- **Files:** `app/Rules/DistinctInOwnList.php`, `app/Http/Requests/Import/ImportRequest.php`, `app/Http/Requests/Todo/TodoRules.php`, `tests/Feature/ImportSharedWeekdaysTest.php`
