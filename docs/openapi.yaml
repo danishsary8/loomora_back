@@ -722,6 +722,37 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /me/export:
+    get:
+      tags: [Me]
+      operationId: exportMyData
+      summary: Download all of my data
+      description: >-
+        Everything the account holds, read in one transaction, for "Download my data" (B-066). Each list uses
+        the row shape of the matching list in `POST /import`, so a guest's file (built on the device) and an
+        account's file look the same. Subtasks are rows of `todos` with `parent_id` set, after their parents.
+        Deleted rows, the password, sign-in tokens and push keys are never included. 5 downloads per hour per
+        account; the response is sent with `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: The export file.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {$ref: '#/components/schemas/DataExport'}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /feedback:
     post:
       tags: [Feedback]
@@ -3153,6 +3184,93 @@ components:
         password:
           type: string
 
+    DataExport:
+      type: object
+      description: >-
+        The "Download my data" file. `format_version` changes only when a list or row shape changes. Every list is
+        present, empty when there is nothing to export. `account` and `feedback` are filled for accounts only;
+        a guest file has `account: null` and `feedback: []`.
+      required: [app, format_version, exported_at, account, todos, schedule_items, exceptions, checkins,
+        focus_sessions, notes, daily_intentions, day_logs, habits, habit_checks, feedback]
+      properties:
+        app:
+          type: string
+          const: Loomora
+        format_version:
+          type: integer
+          const: 1
+        exported_at:
+          type: string
+          format: date-time
+        account:
+          oneOf: [{$ref: '#/components/schemas/User'}, {type: 'null'}]
+        todos:
+          type: array
+          description: Rows as in `POST /import` `todos`, including `remind_dismissed_at`.
+          items: {type: object}
+        schedule_items:
+          type: array
+          items: {$ref: '#/components/schemas/ScheduleItem'}
+        exceptions:
+          type: array
+          description: Rows as in `POST /import` `exceptions`.
+          items: {type: object}
+        checkins:
+          type: array
+          description: Rows as in `POST /import` `checkins`.
+          items: {type: object}
+        focus_sessions:
+          type: array
+          description: The `FocusSession` fields without `created_at`.
+          items: {type: object}
+        notes:
+          type: array
+          description: Rows as in `POST /import` `notes`.
+          items: {type: object}
+        daily_intentions:
+          type: array
+          description: One row per intention, in the day's order.
+          items:
+            type: object
+            required: [date, text]
+            properties:
+              date: {type: string, format: date}
+              text: {type: string}
+        day_logs:
+          type: array
+          items:
+            type: object
+            required: [date, water_glasses, mood, energy]
+            properties:
+              date: {type: string, format: date}
+              water_glasses: {type: integer}
+              mood: {type: [string, 'null']}
+              energy: {type: [integer, 'null']}
+        habits:
+          type: array
+          description: In the user's order.
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: {type: string, format: uuid}
+              title: {type: string}
+        habit_checks:
+          type: array
+          items:
+            type: object
+            required: [habit_id, date]
+            properties:
+              habit_id: {type: string, format: uuid}
+              date: {type: string, format: date}
+        feedback:
+          type: array
+          items:
+            type: object
+            required: [message, created_at]
+            properties:
+              message: {type: string}
+              created_at: {type: [string, 'null'], format: date-time}
     User:
       type: object
       required: [id, name, email, has_password, email_verified_at, timezone, time_format, week_starts_on, goal, heard_from, survey_done, current_streak, longest_streak, created_at]

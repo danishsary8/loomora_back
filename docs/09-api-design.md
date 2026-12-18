@@ -20,6 +20,7 @@ Errors use one shape: `{ "message": "...", "errors": { "field": ["..."] } }` wit
 | GET | /me | current user |
 | PATCH | /me | name, timezone |
 | POST | /me/survey | goal, heard_from (skippable) |
+| GET | /me/export | download all of the account's data as one file, in the row shapes of `POST /import`; 5 per hour |
 | DELETE | /me | confirm with the current password, delete the account and revoke all its tokens |
 
 Google-only accounts with no password receive `422` on `DELETE /me`. The planner must decide how those accounts can be deleted before including Google signup in the public launch.
