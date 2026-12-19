@@ -1016,7 +1016,7 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 ### 2026-12-18 fix: the bare server address answers (B-067, branch `fix/root-status`)
 
 - **Bug:** UptimeRobot reported the API down for 8 hours, with 91% uptime over 7 days. The live API was up: `/api/v1/health` returned 200 throughout. The monitor checks `https://loomora-api-sg.onrender.com/`, and that address had no route, so every check got a 404, which counts as down. The other incidents come from Render's free plan: it sleeps after 15 minutes idle, the monitor checked every 17 minutes, and the wake-up took about 20 s, so slow checks failed.
-- **Fix:** `GET /` now answers like the cheap health check (`{"status":"ok"}`). The owner step points the monitor at `/api/v1/health` every 5 minutes, which also keeps the free service awake.
+- **Fix:** `GET /` now answers like the cheap health check (`{"status":"ok"}`). The owner step points the monitor at `/api/v1/health`.
 - **How it was verified:** the new `HealthTest` case failed with a 404 before the route and passes now. Pint, PHPStan, Pest.
 - **Problems / Questions:** none.
 
@@ -1026,4 +1026,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **Cause:** `distinct` on `schedule_items.*.days.*` and `todos.*.repeat_rule.days.*` compared the days of all rows together.
 - **Fix:** a new rule, `DistinctInOwnList`, compares a day only with its own list. A day listed twice in one item is still rejected, with the same error key as before.
 - **How it was verified:** `ImportSharedWeekdaysTest` (4) failed before the fix and passes now. The existing import, schedule item and repeat tests still pass. Pint, PHPStan, Pest.
+- **Problems / Questions:** none.
+
+### 2026-12-18 docs: correct the uptime monitor advice (branch `docs/uptime-monitor-correction`)
+
+- **What was wrong:** the B-067 owner step said to check every 5 minutes to keep the free Render service awake. That is what used up the workspace's 750 free hours on 2026-11-30 (see the reminder scheduler note above), so it must not be done again.
+- **What is true now:** the monitor checks `/api/v1/health`. On the free plan the service sleeps after 15 minutes, and the first request wakes it (about 20 to 60 s, sometimes a quick 503 from Render while it starts). A check that lands on a sleeping service reads Down, though the app works. Measured on 2026-12-18 22:52 UTC: the first request got 503, then 20 requests in a row got 200 in 0.3 to 1 s.
+- **Owner step:** front `docs/OWNER-STEPS.md` step 5 now says to check every 30 minutes or less often, to read Down as asleep, and that a monitor that is green all day needs the Cloud Run move (`docs/DEPLOY-cloud-run.md`) or a paid plan.
 - **Problems / Questions:** none.

@@ -734,7 +734,7 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
 
 - **Status:** review
 - **Source:** owner report, 2026-12-18. UptimeRobot showed "Loomora API" down for 8 hours because its monitor checks the bare address, which returned 404, while `/api/v1/health` was fine.
-- **Plan:** `GET /` answers like the health check (`{"status":"ok"}`, no database work), so a monitor on either address sees the API up. The owner points the monitor at `/api/v1/health` every 5 minutes (front repo `docs/OWNER-STEPS.md`).
+- **Plan:** `GET /` answers like the health check (`{"status":"ok"}`, no database work), so a monitor on either address sees the API up. The owner points the monitor at `/api/v1/health` and checks no more often than every 30 minutes, so it does not keep the free service awake (front repo `docs/OWNER-STEPS.md`).
 - **Done when:**
   - [x] Feature test: `GET /` returns 200 with `{"status":"ok"}`; it failed before the route
   - [x] Pint, PHPStan and Pest pass
