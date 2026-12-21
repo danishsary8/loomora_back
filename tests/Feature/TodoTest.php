@@ -21,6 +21,17 @@ function todayIds($test, string $date = '2026-10-24'): array
 }
 
 describe('Today list rules', function () {
+    it('orders overdue dates, today and undated items, oldest creation first within each date', function () {
+        $undated = Todo::factory()->for($this->user)->create();
+        $later = Todo::factory()->for($this->user)->due('2026-10-24')->create();
+        $earlier = Todo::factory()->for($this->user)->due('2026-10-24')->done()
+            ->create(['created_at' => now()->subHour()]);
+        $recent = Todo::factory()->for($this->user)->due('2026-10-23')->create();
+        $old = Todo::factory()->for($this->user)->due('2026-10-01')->create();
+
+        expect(todayIds($this))->toBe([$old->id, $recent->id, $earlier->id, $later->id, $undated->id]);
+    });
+
     it('shows to-dos due today, done or not', function () {
         $open = Todo::factory()->for($this->user)->due('2026-10-24')->create();
         $done = Todo::factory()->for($this->user)->due('2026-10-24')->done()->create();
