@@ -26,13 +26,10 @@ class TodoController extends Controller
             ->topLevel()
             ->forToday($today)
             ->with('subtasks')
-            ->get()
-            ->sortBy([
-                fn (Todo $a, Todo $b) => $b->isOverdueOn($today) <=> $a->isOverdueOn($today),
-                fn (Todo $a, Todo $b) => ($a->due_date->timestamp ?? PHP_INT_MAX) <=> ($b->due_date->timestamp ?? PHP_INT_MAX),
-                fn (Todo $a, Todo $b) => $a->created_at <=> $b->created_at,
-            ])
-            ->values();
+            // forToday excludes completed past items, so earlier dates are all overdue.
+            ->orderByRaw('due_date ASC NULLS LAST')
+            ->orderBy('created_at')
+            ->get();
 
         return TodoResource::collection($todos);
     }
