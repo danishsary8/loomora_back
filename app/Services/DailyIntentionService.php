@@ -32,6 +32,7 @@ class DailyIntentionService
         $items = array_slice($items, 0, DailyIntention::MAX_PER_DAY);
 
         DB::transaction(function () use ($user, $date, $items) {
+            $user->lockForWrites();
             $user->dailyIntentions()->where('local_date', $date)->where('position', '>=', count($items))->delete();
 
             foreach ($items as $position => $text) {
