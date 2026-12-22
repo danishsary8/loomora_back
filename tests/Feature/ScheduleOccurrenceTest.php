@@ -4,6 +4,7 @@ use App\Models\ScheduleCheckin;
 use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
 use App\Models\User;
+use App\Services\ScheduleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 
@@ -26,6 +27,21 @@ function makeItem(User $user, array $attrs = []): ScheduleItem
         'starts_on' => '2026-10-01',
     ], $attrs));
 }
+
+it('knows the planned dates of a range without building its occurrences', function () {
+    $item = makeItem($this->user, ['days' => [0, 1, 2], 'ends_on' => '2026-10-28']);
+    makeItem($this->user, ['days' => [1]]);
+    makeItem(User::factory()->create(), ['days' => [6]]);
+    $item->exceptions()->create(['date' => '2026-10-26', 'type' => ScheduleException::SKIP]);
+    $item->exceptions()->create(['date' => '2026-10-27', 'type' => ScheduleException::SKIP]);
+    $item->exceptions()->create(['date' => '2026-10-28', 'type' => ScheduleException::OVERRIDE, 'title' => 'Exam']);
+
+    $schedule = app(ScheduleService::class);
+    $planned = $schedule->plannedDates($this->user, '2026-10-26', '2026-11-08');
+
+    expect(array_keys($planned))->toBe(['2026-10-27', '2026-10-28', '2026-11-03'])
+        ->and(array_keys($planned))->toBe(array_keys(array_filter($schedule->forRange($this->user, '2026-10-26', '2026-11-08'))));
+});
 
 describe('day occurrences', function () {
     it('returns an item only on its weekdays', function () {

@@ -100,35 +100,44 @@ class StreakService
         $today = LocalDate::todayFor($user);
         $result = [];
 
-        for ($date = $first->subDay(); $date->lte(CarbonImmutable::parse($to)); $date = $date->addDay()) {
-            if ($date->lt($calendarStart)) {
-                $result[$date->toDateString()] = ['streak' => 0, 'streak_may_be_longer' => false];
+        $before = $first->subDay();
+        if ($before->lt($calendarStart)) {
+            $result[$before->toDateString()] = ['streak' => 0, 'streak_may_be_longer' => false];
+        }
 
+        $dates = $this->datesBetween($earliest, CarbonImmutable::parse($to));
+        foreach ($dates as $index => $date) {
+            if ($date < $before->toDateString()) {
                 continue;
             }
 
+            $oldest = max(0, $index - self::WINDOW_DAYS);
             $value = 0;
-            $mayBeLonger = true;
-            $start = $date->subDays(self::WINDOW_DAYS);
-            if ($start->lt($calendarStart)) {
-                $start = $calendarStart;
-            }
-            for ($day = $date; $day->gte($start); $day = $day->subDay()) {
-                $key = $day->toDateString();
-                if (isset($counted[$key])) {
+            // With no missed day in the window, only the start of the calendar rules out a longer streak.
+            $mayBeLonger = $dates[$oldest] !== $calendarStart->toDateString();
+            for ($i = $index; $i >= $oldest; $i--) {
+                if (isset($counted[$dates[$i]])) {
                     $value++;
-                } elseif ($key !== $today && isset($planned[$key])) {
+                } elseif ($dates[$i] !== $today && isset($planned[$dates[$i]])) {
                     $mayBeLonger = false;
                     break;
                 }
             }
-            if ($start->equalTo($calendarStart) && $day->lt($calendarStart)) {
-                $mayBeLonger = false;
-            }
-            $result[$date->toDateString()] = ['streak' => $value, 'streak_may_be_longer' => $value > 0 && $mayBeLonger];
+            $result[$date] = ['streak' => $value, 'streak_may_be_longer' => $value > 0 && $mayBeLonger];
         }
 
         return $result;
+    }
+
+    /** @return list<string> */
+    private function datesBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $dates = [];
+        for ($day = $from; $day->lte($to); $day = $day->addDay()) {
+            $dates[] = $day->toDateString();
+        }
+
+        return $dates;
     }
 
     /**
@@ -165,7 +174,7 @@ class StreakService
      */
     private function plannedDates(User $user, string $from, string $to): array
     {
-        $dates = [];
+        $dates = $this->schedule->plannedDates($user, $from, $to);
 
         $user->todos()
             ->whereNotNull('due_date')
@@ -175,12 +184,6 @@ class StreakService
             ->each(function ($date) use (&$dates) {
                 $dates[substr((string) $date, 0, 10)] = true;
             });
-
-        foreach ($this->schedule->forRange($user, $from, $to) as $date => $occurrences) {
-            if ($occurrences !== []) {
-                $dates[$date] = true;
-            }
-        }
 
         return $dates;
     }
