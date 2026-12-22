@@ -20,6 +20,8 @@ Claude Code appends one entry at the end of every session or task. Newest entrie
 
 _Questions that need the planner or Danish. Includes any place where code and docs disagree._
 
+- **Q-B069 the 500 to-do limit (2026-12-22):** `POST /todos` (and adding as a guest) counts every to-do that is not deleted, including ones finished long ago and the copies made by repeats. docs/08 rule 11 says repeat copies do not count, while DECISIONS I9 says manual creation is unchanged. Finished to-dos from past days are not shown on Today, so an active user could reach 500 with no way to delete old ones and could then never add another. Should the limit count only open to-dos, or should repeat copies be left out as in rule 11? Nothing was changed.
+
 - **Q-B044 guest import capacity (2026-11-24), answered by the planner the same day** (see the [implementation entry](#2026-11-24-b-044-lossless-guest-import-implementation)). Original question: `POST /import` rejects any guest plan with more than 500 to-dos, and any plan that would take the account past 500, even when the extra rows were created by repeats. DECISIONS I5 / Q17 let repeats pass 500 only at check-off; no rule covers import. Decisions needed (Q-B044-1 to 4) are in the [B-044 entry](#2026-11-24-b-044-lossless-guest-import-investigation).
 
 - **B-043 Focus sessions (2026-11-23), answered by the planner.** Approved: Q-B043-0 (Option A), Q-B043-1, Q-B043-2, Q-B043-4 (with safeguards) and Q-B043-6. Amended: Q-B043-3 (no 60 s minimum; any `focus_ms > 0` is saved). Deferred: Q-B043-5 (no import change in B-043; coordinate with B-044). Later approved (2026-11-23): exact segment durations (`active_ms` may not exceed its segment's wall time, no 1 s tolerance) and no server-clock limit on `ended_at`. See the [B-043 design](B-043-focus-session-design.md#approved-decisions).
@@ -1034,3 +1036,15 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **What is true now:** the monitor checks `/api/v1/health`. On the free plan the service sleeps after 15 minutes, and the first request wakes it (about 20 to 60 s, sometimes a quick 503 from Render while it starts). A check that lands on a sleeping service reads Down, though the app works. Measured on 2026-12-18 22:52 UTC: the first request got 503, then 20 requests in a row got 200 in 0.3 to 1 s.
 - **Owner step:** front `docs/OWNER-STEPS.md` step 5 now says to check every 30 minutes or less often, to read Down as asleep, and that a monitor that is green all day needs the Cloud Run move (`docs/DEPLOY-cloud-run.md`) or a paid plan.
 - **Problems / Questions:** none.
+
+### 2026-12-22 fix: backend reliability and speed audit (B-069, branch `claude/confident-davinci-h39pxa`)
+
+- **Plan:** record a baseline of every check; measure the slow paths; look for writes that two devices can make at once; reproduce each suspicion with a failing test; fix; compare old and new output.
+- **What changed:**
+  - Streak: 25 daily blocks over 300 days took 7.5 s of CPU and now takes about 0.02 to 0.06 s. 30-day stats for the same user went from 7.8 s to about 0.09 s. This runs on every check-off and app open.
+  - Repeating to-dos: the check-off reads the row again under a lock, so a second device sees the first one's next to-do.
+  - Habits and intentions: a list save locks the user row (`User::lockForWrites()`, also used by the Focus alarm). Before, two overlapping habit saves answered 500 and two intention saves mixed both lists.
+  - `league/commonmark` updated for a security advisory.
+- **How it was verified:** old and new streak code gave the same output for random users in four time zones. The race tests run two real processes on PostgreSQL and failed before the fixes. Full suite on PostgreSQL: 877 passed. Pint and PHPStan pass. No endpoint, request or response changed, so `docs/openapi.yaml` is unchanged.
+- **Problems:** web push tests need the PHP `gmp` or `bcmath` extension locally; the production image already has `gmp`.
+- **Questions:** Q-B069 above.
