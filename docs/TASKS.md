@@ -764,3 +764,13 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] Streak and history output equals the old code for random users in four time zones
   - [x] Pint, PHPStan and Pest pass
 - **Files:** `app/Services/{ScheduleService,StreakService,RepeatTodoService,HabitService,DailyIntentionService}.php`, `app/Models/User.php`, `app/Http/Controllers/Api/V1/FocusAlarmController.php`, `tests/Feature/{RepeatCheckOff,Habit,Intention}ConcurrencyTest.php`, `composer.lock`
+
+### B-070: Count only open to-dos in the 500 limit
+- **Status:** review
+- **Source:** owner decision on Q-B069 (2026-12-23), DEC-012.
+- **Scope:** `POST /todos` and `POST /import` count only to-dos that are not finished. Repeat successors stay exempt on import. Checking off, reopening and restoring never fail because of the limit.
+- **Done when:**
+  - [x] Feature tests: 500 finished to-dos do not block a new one; the 501st open one is refused; import counts the same way; reopening works at the limit
+  - [x] `openapi.yaml`, docs/08 rule 11 and DECISIONS updated
+  - [x] Pint, PHPStan, Pest and Redocly pass
+- **Files:** `app/Models/Todo.php`, `app/Http/Requests/{Todo/StoreTodoRequest,Import/ImportRequest}.php`, `lang/en/validation.php`, `tests/Feature/{TodoTest,ImportCapacityTest}.php`

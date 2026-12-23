@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /*
- * B-044: the 500-to-do limit counts manual rows only. A repeat successor (a to-do another
+ * B-044: the 500-to-do limit counts open manual rows only (DEC-012). A repeat successor (a to-do another
  * to-do of the same user points at with `next_todo_id`) and its subtasks are exempt, as in I5.
  * The 500-row request cap stays; each request is all-or-nothing.
  */
@@ -124,6 +124,19 @@ describe('request size', function () {
     ]);
 });
 
+describe('finished rows', function () {
+    it('does not count finished to-dos, in the account or in the payload', function () {
+        Todo::factory()->for($this->user)->count(300)->create(['done_at' => now()]);
+        Todo::factory()->for($this->user)->count(499)->create();
+        $finished = array_map(fn () => manualRow(['done_at' => '2026-10-01T00:00:00Z']), range(1, 300));
+
+        $this->postJson('/api/v1/import', ['todos' => [...$finished, manualRow()]])
+            ->assertOk()->assertJsonPath('data.todos.created', 301);
+        $this->postJson('/api/v1/import', ['todos' => [manualRow()]])
+            ->assertUnprocessable()->assertJsonValidationErrors('todos');
+    });
+});
+
 describe('repeat-generated rows', function () {
     it('imports a full plan of 500 manual rows plus repeat-generated rows, losslessly', function (int $generated) {
         $plan = guestPlan(500, $generated, 1);
@@ -150,19 +163,19 @@ describe('repeat-generated rows', function () {
     ]);
 
     it('exempts a successor and its subtasks when sent with its predecessor', function () {
-        Todo::factory()->for($this->user)->count(498)->create();
+        Todo::factory()->for($this->user)->count(499)->create();
 
-        // 2 manual (the checked-off original and one more) + 1 successor + 2 subtasks = 3 exempt.
+        // 1 open manual + the checked-off original + 1 successor and 2 subtasks, which are exempt.
         $plan = guestPlan(2, 1, 2);
         $this->postJson('/api/v1/import', ['todos' => $plan])->assertOk()->assertJsonPath('data.todos.created', 5);
 
-        expect($this->user->todos()->count())->toBe(503);
+        expect($this->user->todos()->count())->toBe(504);
     });
 
     it('still counts the 501st manual row when generated rows are exempt', function () {
         Todo::factory()->for($this->user)->count(499)->create();
 
-        $this->postJson('/api/v1/import', ['todos' => guestPlan(2, 1, 2)])
+        $this->postJson('/api/v1/import', ['todos' => guestPlan(3, 1, 2)])
             ->assertUnprocessable()->assertJsonValidationErrors('todos');
         expect($this->user->todos()->count())->toBe(499);
     });
@@ -201,27 +214,27 @@ describe('repeat-generated rows', function () {
 
 describe('chunk order near capacity', function () {
     it('imports the contract order when manual rows come first and the account is almost full', function () {
-        // 301 account + 199 guest manual = 500. The first chunk holds 198 manual rows and the newest
+        // 302 account + 198 open guest manual = 500. The first chunk holds 198 manual rows and the newest
         // 100 successors, ending on a successor whose predecessor is in the next chunk.
-        Todo::factory()->for($this->user)->count(301)->create();
+        Todo::factory()->for($this->user)->count(302)->create();
         $plan = guestPlan(199, 600, 2, manualFirst: true);
 
         importInChunks($plan);
 
-        expect($this->user->todos()->count())->toBe(301 + count($plan))
+        expect($this->user->todos()->count())->toBe(302 + count($plan))
             ->and(brokenReferences())->toBe(0);
     });
 });
 
 describe('the current frontend request', function () {
     it('imports a plan that fits one request into an almost full account, and replays it', function () {
-        Todo::factory()->for($this->user)->count(450)->create();
-        $plan = guestPlan(50, 150, 2); // 50 manual + 450 generated = 500 rows, 500 manual in total
+        Todo::factory()->for($this->user)->count(451)->create();
+        $plan = guestPlan(50, 150, 2); // 50 manual (one finished) + 450 generated = 500 rows, 500 open manual in total
 
         $this->postJson('/api/v1/import', frontendRequest($plan))->assertOk()->assertJsonPath('data.todos.created', 500);
         $this->postJson('/api/v1/import', frontendRequest($plan))->assertOk()->assertJsonPath('data.todos', ['created' => 0, 'skipped' => 500]);
 
-        expect($this->user->todos()->count())->toBe(950)->and(brokenReferences())->toBe(0);
+        expect($this->user->todos()->count())->toBe(951)->and(brokenReferences())->toBe(0);
         foreach ($plan as $row) {
             expect(Todo::find($row['id'])->next_todo_id)->toBe($row['next_todo_id'] ?? null)
                 ->and(Todo::find($row['id'])->parent_id)->toBe($row['parent_id'] ?? null);
@@ -229,11 +242,11 @@ describe('the current frontend request', function () {
     });
 
     it('still refuses one manual row too many in that request', function () {
-        Todo::factory()->for($this->user)->count(451)->create();
+        Todo::factory()->for($this->user)->count(452)->create();
 
         $this->postJson('/api/v1/import', frontendRequest(guestPlan(50, 150, 2)))
             ->assertUnprocessable()->assertJsonValidationErrors('todos');
-        expect($this->user->todos()->count())->toBe(451);
+        expect($this->user->todos()->count())->toBe(452);
     });
 
     it('refuses 500 manual rows plus generated rows in one request, then imports them in contract chunks', function () {
@@ -253,15 +266,15 @@ describe('the current frontend request', function () {
 
 describe('existing account data', function () {
     it('does not count the account\'s own successors and their subtasks', function () {
-        Todo::factory()->for($this->user)->count(298)->create();
+        Todo::factory()->for($this->user)->count(348)->create();
         foreach (range(1, 50) as $_) {
-            accountSuccessor($this->user, 2); // 1 manual predecessor + 3 exempt each
+            accountSuccessor($this->user, 2); // 1 finished predecessor + 3 exempt each
         }
-        expect($this->user->todos()->count())->toBe(498); // 348 of them manual
+        expect($this->user->todos()->count())->toBe(548); // 348 of them open and manual
 
         $todos = manualRows(152);
         $this->postJson('/api/v1/import', ['todos' => $todos])->assertOk();
-        expect($this->user->todos()->count())->toBe(650);
+        expect($this->user->todos()->count())->toBe(700);
 
         $this->postJson('/api/v1/import', ['todos' => [manualRow()]])
             ->assertUnprocessable()->assertJsonValidationErrors('todos');

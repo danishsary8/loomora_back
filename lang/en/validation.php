@@ -180,7 +180,7 @@ return [
     */
 
     'todo_date_out_of_range' => 'The date must be within one day of today in your time zone.',
-    'todo_limit' => 'You can have at most :max to-dos.',
+    'todo_limit' => 'You can have at most :max open to-dos.',
     'subtask_depth' => 'A subtask cannot have subtasks of its own.',
     'subtask_due_date' => 'A subtask uses the date of its to-do and cannot have its own.',
     'todo_restore_expired' => 'This to-do was deleted more than :days days ago and can no longer be restored.',

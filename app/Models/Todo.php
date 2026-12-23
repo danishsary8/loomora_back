@@ -69,7 +69,7 @@ class Todo extends Model
     /** At most this many reminders are returned as due at once. */
     public const MAX_DUE_REMINDERS = 50;
 
-    /** R1 limit per user (docs/08 rule 11). */
+    /** Open to-dos per user (docs/08 rule 11); finished ones do not count (DEC-012). */
     public const MAX_PER_USER = 500;
 
     /** Overdue items older than this many days are marked "old" (docs/08 rule 2). */
@@ -100,6 +100,14 @@ class Todo extends Model
             'remind_dismissed_at' => 'datetime',
             'reminder_pushed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<Todo>  $query
+     */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->whereNull('done_at');
     }
 
     /** A changed reminder time re-arms in-app and push delivery. */

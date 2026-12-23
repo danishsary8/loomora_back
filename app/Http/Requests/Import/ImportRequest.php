@@ -356,7 +356,7 @@ class ImportRequest extends FormRequest
     {
         $user = $this->user();
 
-        if ($this->manualTodoCount() > Todo::MAX_PER_USER) {
+        if ($this->openManualTodoCount() > Todo::MAX_PER_USER) {
             $validator->errors()->add('todos', __('validation.todo_limit', ['max' => Todo::MAX_PER_USER]));
         }
 
@@ -367,14 +367,14 @@ class ImportRequest extends FormRequest
     }
 
     /**
-     * Live manual to-dos the user would have after this import (B-044, DECISIONS I5 and I8).
+     * Open manual to-dos the user would have after this import (B-044, DECISIONS I5, I8 and DEC-012).
      *
      * A repeat successor (a to-do another of the user's to-dos points at with `next_todo_id`,
      * deleted ones included) and its subtasks do not count; a `repeat_rule` alone proves nothing.
      * Only new payload rows add links: a row the user already has is skipped, so its links are not
-     * written. Deleted to-dos never count, and their ids are not new.
+     * written. Finished and deleted to-dos never count, and the ids of deleted ones are not new.
      */
-    private function manualTodoCount(): int
+    private function openManualTodoCount(): int
     {
         $user = $this->user();
         /** @var list<array<string, mixed>> $todos */
@@ -387,7 +387,7 @@ class ImportRequest extends FormRequest
             ->merge($new->pluck('next_todo_id')->filter())->flip();
         $isManual = fn (string $id, ?string $parentId) => ! $successors->has($id) && ($parentId === null || ! $successors->has($parentId));
 
-        return $user->todos()->toBase()->get(['id', 'parent_id'])->filter(fn (object $todo) => $isManual($todo->id, $todo->parent_id))->count()
-            + $new->filter(fn (array $row) => $isManual($row['id'], $row['parent_id'] ?? null))->count();
+        return $user->todos()->open()->toBase()->get(['id', 'parent_id'])->filter(fn (object $todo) => $isManual($todo->id, $todo->parent_id))->count()
+            + $new->filter(fn (array $row) => empty($row['done_at']) && $isManual($row['id'], $row['parent_id'] ?? null))->count();
     }
 }

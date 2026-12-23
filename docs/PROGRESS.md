@@ -20,7 +20,7 @@ Claude Code appends one entry at the end of every session or task. Newest entrie
 
 _Questions that need the planner or Danish. Includes any place where code and docs disagree._
 
-- **Q-B069 the 500 to-do limit (2026-12-22):** `POST /todos` (and adding as a guest) counts every to-do that is not deleted, including ones finished long ago and the copies made by repeats. docs/08 rule 11 says repeat copies do not count, while DECISIONS I9 says manual creation is unchanged. Finished to-dos from past days are not shown on Today, so an active user could reach 500 with no way to delete old ones and could then never add another. Should the limit count only open to-dos, or should repeat copies be left out as in rule 11? Nothing was changed.
+- **Q-B069 the 500 to-do limit (2026-12-22), answered by the owner on 2026-12-23: count only open to-dos (DEC-012, B-070).** Original question: `POST /todos` (and adding as a guest) counts every to-do that is not deleted, including ones finished long ago and the copies made by repeats. docs/08 rule 11 says repeat copies do not count, while DECISIONS I9 says manual creation is unchanged. Finished to-dos from past days are not shown on Today, so an active user could reach 500 with no way to delete old ones and could then never add another. Should the limit count only open to-dos, or should repeat copies be left out as in rule 11? Nothing was changed.
 
 - **Q-B044 guest import capacity (2026-11-24), answered by the planner the same day** (see the [implementation entry](#2026-11-24-b-044-lossless-guest-import-implementation)). Original question: `POST /import` rejects any guest plan with more than 500 to-dos, and any plan that would take the account past 500, even when the extra rows were created by repeats. DECISIONS I5 / Q17 let repeats pass 500 only at check-off; no rule covers import. Decisions needed (Q-B044-1 to 4) are in the [B-044 entry](#2026-11-24-b-044-lossless-guest-import-investigation).
 
@@ -1048,3 +1048,11 @@ The owner approved these rules for B-053 revision-aware Notes. None of this is i
 - **How it was verified:** old and new streak code gave the same output for random users in four time zones. The race tests run two real processes on PostgreSQL and failed before the fixes. Full suite on PostgreSQL: 877 passed. Pint and PHPStan pass. No endpoint, request or response changed, so `docs/openapi.yaml` is unchanged.
 - **Problems:** web push tests need the PHP `gmp` or `bcmath` extension locally; the production image already has `gmp`.
 - **Questions:** Q-B069 above.
+
+### 2026-12-23 feat: count only open to-dos in the 500 limit (B-070, branch `claude/confident-davinci-h39pxa`)
+
+- **Plan:** write failing tests; count open rows when adding and importing; keep the import exemption for repeats (I9); update the contract and docs.
+- **What changed:** finished to-dos no longer count toward the 500, in `POST /todos` and `POST /import`. The message says "open to-dos". Every request accepted before is still accepted. No migration and no change to request or response shapes.
+- **How it was verified:** the new tests failed before the change. Pest, Pint, PHPStan and Redocly pass.
+- **Problems:** when an import is split into calls, one open repeat can count for one call before its finished original arrives. The app now sends repeat chains first, so this only matters if the account already holds 500 open to-dos; the guest plan is then kept on the device.
+- **Questions:** none. Q-B069 is answered. Merge this before the front's F-068.
