@@ -750,3 +750,17 @@ Source: `docs/research/daycraft-gap-analysis.md` and `docs/research/daycraft-tas
   - [x] Feature tests: two schedule items on one weekday and two weekly to-dos on one day import; a day listed twice in one item or one to-do is still rejected, only on that row. They failed before the fix.
   - [x] Pint, PHPStan and Pest pass
 - **Files:** `app/Rules/DistinctInOwnList.php`, `app/Http/Requests/Import/ImportRequest.php`, `app/Http/Requests/Todo/TodoRules.php`, `tests/Feature/ImportSharedWeekdaysTest.php`
+
+### B-069: Backend reliability and speed audit
+- **Status:** review
+- **Source:** owner request (2026-12-22): improve the whole project without changing how it behaves today.
+- **Fixes:**
+  1. `league/commonmark` 2.10.12 to 2.11.1 for an advisory published 2026-12-22.
+  2. The streak no longer builds every schedule occurrence of its history; it only asks which dates were planned.
+  3. Two devices checking off the same repeating to-do at once create one next to-do, not two.
+  4. Two habit lists or two intention lists saved at once no longer fail or mix; the later list wins whole.
+- **Done when:**
+  - [x] Two-process PostgreSQL race tests for the check-off, habits and intentions; each failed before its fix
+  - [x] Streak and history output equals the old code for random users in four time zones
+  - [x] Pint, PHPStan and Pest pass
+- **Files:** `app/Services/{ScheduleService,StreakService,RepeatTodoService,HabitService,DailyIntentionService}.php`, `app/Models/User.php`, `app/Http/Controllers/Api/V1/FocusAlarmController.php`, `tests/Feature/{RepeatCheckOff,Habit,Intention}ConcurrencyTest.php`, `composer.lock`

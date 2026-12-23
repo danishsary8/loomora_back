@@ -18,6 +18,9 @@ class RepeatTodoService
     public function checkOff(Todo $todo): void
     {
         DB::transaction(function () use ($todo) {
+            // Another device may be checking off the same to-do: wait for it, then read what it saved.
+            Todo::lockForUpdate()->findOrFail($todo->id, ['id']);
+            $todo->refresh();
             $todo->markDone();
 
             if ($todo->repeat_rule !== null && $todo->next_todo_id === null) {

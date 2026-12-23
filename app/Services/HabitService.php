@@ -32,6 +32,7 @@ class HabitService
     public function replace(User $user, array $items): void
     {
         DB::transaction(function () use ($user, $items) {
+            $user->lockForWrites();
             $user->habits()->whereNotIn('id', array_column($items, 'id'))->delete();
             foreach ($items as $position => $item) {
                 $habit = $user->habits()->find($item['id']) ?? new Habit;

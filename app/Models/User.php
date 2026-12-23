@@ -118,6 +118,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Call inside a transaction: writes to this account's day, habit and Focus alarm lists then run
+     * one after another, so two requests cannot mix their rows.
+     */
+    public function lockForWrites(): void
+    {
+        self::whereKey($this->id)->lockForUpdate()->value('id');
+    }
+
+    /**
      * Delete the account and everything that belongs to it (docs/08 rule 10).
      * Rows with a user_id foreign key cascade in the database; tokens and
      * password resets have no foreign key, so they are removed here.

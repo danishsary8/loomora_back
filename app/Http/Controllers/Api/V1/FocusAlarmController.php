@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Focus\UpdateFocusAlarmRequest;
 use App\Models\FocusAlarm;
-use App\Models\User;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
@@ -15,19 +14,18 @@ class FocusAlarmController extends Controller
     public function update(UpdateFocusAlarmRequest $request): Response
     {
         $data = $request->validated();
-        $userId = $request->user()->id;
+        $user = $request->user();
 
-        DB::transaction(function () use ($data, $userId) {
-            // The user row serializes the first insert as well as later updates.
-            User::whereKey($userId)->lockForUpdate()->first();
-            $alarm = FocusAlarm::find($userId);
+        DB::transaction(function () use ($data, $user) {
+            $user->lockForWrites();
+            $alarm = FocusAlarm::find($user->id);
 
             if ($alarm && ! $this->replaces($alarm, $data)) {
                 return;
             }
 
             $remaining = $data['remaining_ms'];
-            FocusAlarm::updateOrCreate(['user_id' => $userId], [
+            FocusAlarm::updateOrCreate(['user_id' => $user->id], [
                 'session_id' => $data['session_id'],
                 'revision' => $data['revision'],
                 'phase' => $data['phase'] ?? 'focus',

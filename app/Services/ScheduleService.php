@@ -6,6 +6,7 @@ use App\Models\ScheduleException;
 use App\Models\ScheduleItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Turns repeat definitions into concrete occurrences (docs/08 rules 4, 6 and 7).
@@ -24,9 +25,13 @@ class ScheduleService
     /** Rule 4 before exceptions: does the repeat definition itself match this date? */
     public function matchesRule(ScheduleItem $item, string $date): bool
     {
-        return $date >= $item->starts_on->toDateString()
-            && ($item->ends_on === null || $date <= $item->ends_on->toDateString())
-            && in_array(self::weekday($date), $item->days, true);
+        return self::ruleCovers($item->starts_on->toDateString(), $item->ends_on?->toDateString(), $item->days, $date, self::weekday($date));
+    }
+
+    /** @param  list<int>  $days */
+    private static function ruleCovers(string $startsOn, ?string $endsOn, array $days, string $date, int $weekday): bool
+    {
+        return $date >= $startsOn && ($endsOn === null || $date <= $endsOn) && in_array($weekday, $days, true);
     }
 
     /**
@@ -44,39 +49,89 @@ class ScheduleService
      */
     public function forRange(User $user, string $from, string $to): array
     {
-        $items = $user->scheduleItems()
-            ->where('starts_on', '<=', $to)
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $from))
+        $items = $this->itemsInRange($user, $from, $to)
             ->with([
                 'exceptions' => fn ($q) => $q->whereBetween('date', [$from, $to]),
                 'checkins' => fn ($q) => $q->whereBetween('date', [$from, $to]),
             ])
-            ->get();
+            ->get()
+            // Read once per item: casts and lookups repeated for every day of a long range add up.
+            ->map(fn (ScheduleItem $item) => [
+                'item' => $item,
+                'starts_on' => $item->starts_on->toDateString(),
+                'ends_on' => $item->ends_on?->toDateString(),
+                'days' => $item->days,
+                'exceptions' => $item->exceptions->keyBy('date')->all(),
+                'done' => $item->checkins->keyBy('date')->all(),
+            ]);
 
         $result = [];
         $end = CarbonImmutable::parse($to);
         for ($day = CarbonImmutable::parse($from); $day->lte($end); $day = $day->addDay()) {
             $date = $day->toDateString();
+            $weekday = self::weekday($day);
             $result[$date] = [];
 
-            foreach ($items as $item) {
-                if (! $this->matchesRule($item, $date)) {
+            foreach ($items as $row) {
+                if (! self::ruleCovers($row['starts_on'], $row['ends_on'], $row['days'], $date, $weekday)) {
                     continue;
                 }
 
-                /** @var ScheduleException|null $exception */
-                $exception = $item->exceptions->firstWhere('date', $date);
+                $exception = $row['exceptions'][$date] ?? null;
                 if ($exception?->type === ScheduleException::SKIP) {
                     continue;
                 }
 
-                $result[$date][] = $this->occurrence($item, $date, $exception, $item->checkins->contains('date', $date));
+                $result[$date][] = $this->occurrence($row['item'], $date, $exception, isset($row['done'][$date]));
             }
 
             usort($result[$date], fn ($a, $b) => [$a['start_time'], $a['title']] <=> [$b['start_time'], $b['title']]);
         }
 
         return $result;
+    }
+
+    /**
+     * The dates from $from to $to (inclusive) with at least one occurrence, as keys. Same rules as
+     * `forRange`, without building the occurrences: the streak asks for more than a year at a time.
+     *
+     * @return array<string, true>
+     */
+    public function plannedDates(User $user, string $from, string $to): array
+    {
+        $items = $this->itemsInRange($user, $from, $to)
+            ->with(['exceptions' => fn ($q) => $q->whereBetween('date', [$from, $to])->where('type', ScheduleException::SKIP)])
+            ->get()
+            ->map(fn (ScheduleItem $item) => [
+                'starts_on' => $item->starts_on->toDateString(),
+                'ends_on' => $item->ends_on?->toDateString(),
+                'days' => $item->days,
+                'skipped' => $item->exceptions->keyBy('date')->all(),
+            ]);
+
+        $dates = [];
+        $end = CarbonImmutable::parse($to);
+        for ($day = CarbonImmutable::parse($from); $day->lte($end); $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $weekday = self::weekday($day);
+
+            foreach ($items as $row) {
+                if (! isset($row['skipped'][$date]) && self::ruleCovers($row['starts_on'], $row['ends_on'], $row['days'], $date, $weekday)) {
+                    $dates[$date] = true;
+                    break;
+                }
+            }
+        }
+
+        return $dates;
+    }
+
+    /** @return HasMany<ScheduleItem, User> */
+    private function itemsInRange(User $user, string $from, string $to): HasMany
+    {
+        return $user->scheduleItems()
+            ->where('starts_on', '<=', $to)
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $from));
     }
 
     /**
