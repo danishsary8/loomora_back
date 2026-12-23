@@ -874,7 +874,7 @@ paths:
       operationId: createTodo
       summary: Create a to-do or a subtask
       description: |
-        At most 500 to-dos per user, subtasks included (reported on `title`).
+        At most 500 open to-dos per user, subtasks included (reported on `title`). Finished and deleted ones do not count.
         Send `parent_id` to create a subtask. The parent must be one of the user's own top-level to-dos:
         another user's or an unknown id is a 404, and a parent that is itself a subtask is a 422 on `parent_id`.
         A subtask takes its parent's category unless one is sent, and cannot have a `due_date` (422).
@@ -2511,16 +2511,16 @@ paths:
         for example `todos.1.title`). Safe to send again: rows the user already has (same id, or the same item
         and day for exceptions and check-ins) are left untouched and counted as `skipped`. An id that belongs
         to another account is a 422. Limits: 500 to-dos, 100 schedule items, 5000 exceptions and 10000 check-ins
-        per call. Per user, at most 500 manual to-dos and 100 schedule items in total (reported on `todos` or
+        per call. Per user, at most 500 open manual to-dos and 100 schedule items in total (reported on `todos` or
         `schedule_items`). A repeat successor (a to-do another of the user's to-dos points at with `next_todo_id`,
         in the account or as a new row in the payload) and its subtasks do not count toward the 500; a `repeat_rule`
-        alone does not exempt a to-do. Deleted to-dos never count, and re-sending one is `skipped`.
+        alone does not exempt a to-do. Finished and deleted to-dos never count, and re-sending one is `skipped`.
         Splitting to-dos across calls: `parent_id` and `next_todo_id` must point at a row the user already has or one
         in the same call, so a successor goes in the same call as its predecessor or an earlier one. A successor
         whose predecessor is not yet on the account or in the same call counts as manual for that call, and so do
-        its subtasks. An order that always fits whenever the whole plan does: each repeat chain from the newest
-        successor down to the original, each successor's subtasks right after that successor's predecessor, other
-        to-dos anywhere with their subtasks after them, then cut into calls of at most 500 to-dos. Exceptions and check-ins must point at an item in the payload or one the user has.
+        its subtasks. An order that fits whenever the whole plan does (unless the account already holds 500 open to-dos): first each repeat chain from the newest
+        successor down to the original, each successor's subtasks right after that successor's predecessor, then other
+        to-dos with their subtasks after them, then cut into calls of at most 500 to-dos. Exceptions and check-ins must point at an item in the payload or one the user has.
         A to-do's `parent_id` must point at a top-level to-do in the payload or one the user has (in any order in the
         payload), and a subtask cannot have a `due_date` or a `repeat_rule`. A to-do with a `repeat_rule` needs a
         `due_date`. `next_todo_id` must point at a to-do in the payload or one the user has. A subtask cannot have a

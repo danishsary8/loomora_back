@@ -32,7 +32,7 @@ class StoreTodoRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                if ($this->user()->todos()->count() >= Todo::MAX_PER_USER) {
+                if ($this->user()->todos()->open()->count() >= Todo::MAX_PER_USER) {
                     $validator->errors()->add('title', __('validation.todo_limit', ['max' => Todo::MAX_PER_USER]));
                 }
             },

@@ -134,12 +134,29 @@ describe('create, edit, delete', function () {
         expect(Todo::find($id)->user_id)->toBe($this->user->id);
     });
 
-    it('enforces the 500 to-dos per user limit', function () {
+    it('enforces the 500 open to-dos per user limit', function () {
         Todo::factory()->count(Todo::MAX_PER_USER)->for($this->user)->create();
 
         $this->postJson('/api/v1/todos', ['title' => 'One too many'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('title');
+    });
+
+    it('does not count finished to-dos toward the limit', function () {
+        Todo::factory()->count(Todo::MAX_PER_USER)->for($this->user)->create(['done_at' => now()]);
+        Todo::factory()->count(Todo::MAX_PER_USER - 1)->for($this->user)->create();
+
+        $this->postJson('/api/v1/todos', ['title' => 'Fits'])->assertCreated();
+        $this->postJson('/api/v1/todos', ['title' => 'One too many'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['title' => 'You can have at most 500 open to-dos.']);
+    });
+
+    it('reopens a finished to-do at the limit', function () {
+        $done = Todo::factory()->for($this->user)->create(['done_at' => now()]);
+        Todo::factory()->count(Todo::MAX_PER_USER)->for($this->user)->create();
+
+        $this->deleteJson("/api/v1/todos/{$done->id}/done")->assertOk()->assertJsonPath('data.done_at', null);
     });
 
     it('edits title, category and due date', function () {
