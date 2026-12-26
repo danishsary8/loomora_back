@@ -33,7 +33,7 @@ use App\Http\Middleware\RequireGoogleDeletionContext;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::get('health', HealthController::class)->name('health');
+    Route::get('health', HealthController::class)->middleware('throttle:health')->name('health');
     Route::post('internal/run-scheduler', ReminderSchedulerController::class)
         ->middleware('throttle:scheduler')->name('internal.reminder-scheduler');
 
