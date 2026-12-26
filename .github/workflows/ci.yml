@@ -63,7 +63,12 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Dependency audit
-        run: composer audit --locked
+        run: |
+          if ! composer audit --locked --format=json > dependency-audit.json; then
+            jq -r '.advisories // {} | to_entries[] | .key as $package | .value[] | "::error title=Dependency audit::\($package) \(.advisoryId) affected versions \(.affectedVersions)"' dependency-audit.json
+            cat dependency-audit.json
+            exit 1
+          fi
 
       - name: Prepare environment
         run: |
