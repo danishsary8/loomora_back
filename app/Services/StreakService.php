@@ -58,7 +58,15 @@ class StreakService
         $from = $todayDate->subDays(self::WINDOW_DAYS)->toDateString();
 
         $counted = $this->countedDates($user, $from, $today);
-        $planned = $this->plannedDates($user, $from, $today);
+        $todayCounted = isset($counted[$today]);
+        $pastCounted = array_filter(array_keys($counted), fn (string $date) => $date >= $from && $date < $today);
+        if ($pastCounted === []) {
+            return ['current' => (int) $todayCounted, 'last_date' => $todayCounted ? $today : null, 'today_counted' => $todayCounted];
+        }
+
+        // A planned day before the oldest completion cannot change the current streak.
+        $from = min($pastCounted);
+        $planned = $this->plannedDates($user, $from, $todayDate->subDay()->toDateString());
 
         $streak = 0;
         $lastDate = null;
@@ -74,7 +82,6 @@ class StreakService
             }
         }
 
-        $todayCounted = isset($counted[$today]);
         if ($todayCounted) {
             $streak++;
             $lastDate = $today;
