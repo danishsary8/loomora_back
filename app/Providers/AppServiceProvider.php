@@ -51,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         // A full export reads every table; a few per hour is plenty for downloading a copy.
         RateLimiter::for('export', fn (Request $request) => Limit::perHour(5)->by($request->user()->id));
         RateLimiter::for('scheduler', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
+        RateLimiter::for('health', fn (Request $request) => $request->boolean('deep')
+            ? Limit::perMinute(6)->by($request->ip())
+            : Limit::none());
 
         // Per user first, then the whole app, which stays under the provider's free daily quota.
         RateLimiter::for('assistant', fn (Request $request) => [
